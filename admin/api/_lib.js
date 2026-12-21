@@ -42,8 +42,9 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(x, y);
 }
 
+// 붙여 넣을 때 딸려 온 앞뒤 공백이나 줄바꿈 때문에 로그인이 막히지 않도록 양쪽 다 다듬어 비교합니다.
 function checkPassword(input) {
-  return configured() && safeEqual(input || '', process.env.ADMIN_PASSWORD);
+  return configured() && safeEqual(String(input || '').trim(), process.env.ADMIN_PASSWORD.trim());
 }
 
 function sessionCookie() {
