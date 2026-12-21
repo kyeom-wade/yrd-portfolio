@@ -90,4 +90,5 @@ Vercel 관리자 화면 프로젝트 → Settings → Environment Variables에�
 - 커밋이 올라가면 Vercel이 공개 사이트를 다시 배포합니다. `web/` 안이 바뀌지 않은 커밋은 공개 사이트를, `admin/` 안이 바뀌지 않은 커밋은 관리자 화면을 다시 배포하지 않습니다(`vercel.json`의 `ignoreCommand`).
 - 사진 경로는 `images/uploads/...` 같은 상대 경로로 저장합니다. 도메인이 바뀌어도 깨지지 않습니다.
 - 관리자 화면의 사진 미리보기는 `raw.githubusercontent.com`에서 불러옵니다. 저장소를 비공개로 바꾸면 미리보기 방식을 바꿔야 합니다.
+- 예전 주소 `kyeom-wade.github.io/yrd-portfolio`는 GitHub Pages가 `pages-redirect/`의 안내 페이지를 서빙해 새 주소로 넘깁니다. 도메인을 바꾸면 그 폴더의 두 HTML 파일에 적힌 주소도 함께 바꿉니다.
 - 사이트에서 직접 고칠 수 없는 문구(배너 위 "Spaces that stay", 문의하기 상자, 문의 페이지 안내 문구)는 `web/*.html`에 있습니다.
