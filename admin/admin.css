@@ -618,3 +618,50 @@ body {
 h1, h2, h3, h4, h5, h6, b, strong, th {
   font-weight: 600;
 }
+
+/* ── 저장하지 않은 변경이 있는 탭 ── */
+.tab-btn.dirty::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  vertical-align: middle;
+}
+
+/* ── 갤러리 순서 버튼 ── */
+.gallery-move {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--gray-3);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--gray-1);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gallery-move:hover { border-color: var(--black); }
+
+/* ── 항목 안에서 사진 올리기 ── */
+.inline-upload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inline-upload input[type="text"] { flex: 1; min-width: 0; }
+.inline-upload .btn { flex-shrink: 0; cursor: pointer; }
+.inline-upload .btn.is-busy { opacity: 0.5; pointer-events: none; }
+.inline-preview {
+  width: 56px;
+  height: 42px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--gray-4);
+  flex-shrink: 0;
+}
+
+.btn:disabled { opacity: 0.4; cursor: default; }
