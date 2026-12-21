@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>YRD 관리자</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="admin.css">
@@ -19,12 +20,7 @@
       <label>관리자 비밀번호</label>
       <input type="password" id="input-password" placeholder="비밀번호 입력" autocomplete="current-password">
     </div>
-    <div class="form-group">
-      <label>GitHub 액세스 토큰</label>
-      <input type="password" id="input-token" placeholder="ghp_..." autocomplete="off">
-      <p class="form-hint">처음 한 번만 입력하면 세션 동안 유지됩니다</p>
-    </div>
-    <button class="btn btn-primary btn-full" onclick="doLogin()" style="margin-top:8px;">
+    <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()" style="margin-top:8px;">
       로그인
     </button>
   </div>
@@ -46,10 +42,10 @@
 
   <main class="app-main">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('kv', this)">메인배너</button>
-      <button class="tab-btn" onclick="switchTab('projects', this)">프로젝트</button>
-      <button class="tab-btn" onclick="switchTab('about', this)">회사 소개</button>
-      <button class="tab-btn" onclick="switchTab('contact', this)">연락처 정보</button>
+      <button class="tab-btn active" data-tab="kv" onclick="switchTab('kv', this)">홈 화면</button>
+      <button class="tab-btn" data-tab="projects" onclick="switchTab('projects', this)">프로젝트</button>
+      <button class="tab-btn" data-tab="about" onclick="switchTab('about', this)">회사 소개</button>
+      <button class="tab-btn" data-tab="contact" onclick="switchTab('contact', this)">연락처 정보</button>
     </div>
 
     <!-- ── PROJECTS TAB ── -->
@@ -57,7 +53,7 @@
       <div class="section-header">
         <div>
           <div class="section-title">프로젝트 관리</div>
-          <div class="section-sub">드래그로 순서를 변경할 수 있습니다</div>
+          <div class="section-sub">↑↓ 버튼이나 드래그로 순서를 바꿉니다. 맨 위가 사이트에서 가장 먼저 보입니다</div>
         </div>
         <button class="btn btn-primary" onclick="openNewProject()">+ 새 프로젝트</button>
       </div>
@@ -75,8 +71,8 @@
     <div id="tab-kv" class="tab-panel active">
       <div class="section-header">
         <div>
-          <div class="section-title">메인배너</div>
-          <div class="section-sub">홈 첫 화면에 크게 보이는 이미지 한 장을 수정합니다</div>
+          <div class="section-title">홈 화면</div>
+          <div class="section-sub">홈 첫 화면의 큰 이미지와 그 아래 소개 문구를 수정합니다</div>
         </div>
         <button class="btn btn-primary" onclick="saveKV()">저장</button>
       </div>
@@ -85,7 +81,7 @@
       </div>
       <div id="kv-form" style="display:none;">
         <div class="about-card">
-          <div class="about-card-title">이미지</div>
+          <div class="about-card-title">메인배너 이미지</div>
           <p class="form-hint" style="margin:0 0 10px;">권장 1920×1080 (16:9)</p>
           <div class="drop-zone" id="kv-drop-zone"
                ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)"
@@ -93,15 +89,23 @@
             <input type="file" accept="image/*" onchange="handleFileSelect(event, 'kv')">
             <div class="drop-zone-icon">🖼️</div>
             <div class="drop-zone-text"><strong>클릭하거나 드래그</strong></div>
-            <div class="drop-zone-hint">자동 압축됨</div>
+            <div class="drop-zone-hint">큰 사진은 자동으로 줄여서 올립니다</div>
           </div>
           <div class="upload-progress" id="kv-upload-progress">
             <div class="spinner" style="width:14px;height:14px;"></div>
             <span id="kv-upload-text">업로드 중...</span>
           </div>
-          <input type="url" id="kv-image" placeholder="또는 URL 직접 입력" oninput="previewKVImageSrc(this.value)"
+          <input type="text" id="kv-image" placeholder="이미지 주소 (올리면 자동으로 채워져요)" oninput="previewKVImageSrc(this.value)"
                  style="width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--gray-3);border-radius:var(--radius);font-family:inherit;font-size:12px;outline:none;">
           <img id="kv-image-preview" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:none;margin-top:8px;" alt="">
+        </div>
+
+        <div class="about-card">
+          <div class="about-card-title">소개 문구</div>
+          <p class="form-hint" style="margin:0 0 10px;">메인배너 바로 아래에 크게 보이는 글입니다. 줄을 바꾸면 사이트에서도 줄이 바뀝니다</p>
+          <div class="form-group" style="margin-bottom:0;">
+            <textarea id="home-lead" rows="4" placeholder="공간은 머무는 사람의 시간을 담습니다."></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -148,13 +152,13 @@
             <input type="file" accept="image/*" onchange="handleFileSelect(event, 'about')">
             <div class="drop-zone-icon">🖼️</div>
             <div class="drop-zone-text"><strong>클릭하거나 드래그</strong></div>
-            <div class="drop-zone-hint">자동 압축됨</div>
+            <div class="drop-zone-hint">큰 사진은 자동으로 줄여서 올립니다</div>
           </div>
           <div class="upload-progress" id="about-upload-progress">
             <div class="spinner" style="width:14px;height:14px;"></div>
             <span id="about-upload-text">업로드 중...</span>
           </div>
-          <input type="url" id="a-image" placeholder="또는 URL 직접 입력" oninput="previewAboutImageSrc(this.value)"
+          <input type="text" id="a-image" placeholder="이미지 주소 (올리면 자동으로 채워져요)" oninput="previewAboutImageSrc(this.value)"
                  style="width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--gray-3);border-radius:var(--radius);font-family:inherit;font-size:12px;outline:none;">
           <img id="a-image-preview" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:none;margin-top:8px;" alt="">
         </div>
@@ -267,6 +271,10 @@
     <div style="font-size:13px; font-weight:500; margin-bottom:12px; color:var(--gray-1);">스펙</div>
     <div class="specs-grid">
       <div class="form-group">
+        <label>클라이언트</label>
+        <input type="text" id="p-client" placeholder="비워 두면 사이트에 표시되지 않습니다">
+      </div>
+      <div class="form-group">
         <label>면적</label>
         <input type="text" id="p-area" placeholder="280㎡">
       </div>
@@ -297,13 +305,13 @@
           <input type="file" accept="image/*" onchange="handleFileSelect(event, 'main')">
           <div class="drop-zone-icon">🖼️</div>
           <div class="drop-zone-text"><strong>클릭하거나 드래그</strong></div>
-          <div class="drop-zone-hint">자동 압축됨</div>
+          <div class="drop-zone-hint">큰 사진은 자동으로 줄여서 올립니다</div>
         </div>
         <div class="upload-progress" id="main-upload-progress">
           <div class="spinner" style="width:14px;height:14px;"></div>
           <span id="main-upload-text">업로드 중...</span>
         </div>
-        <input type="url" id="p-image" placeholder="또는 URL 직접 입력" oninput="previewMainImage(this)"
+        <input type="text" id="p-image" placeholder="이미지 주소 (올리면 자동으로 채워져요)" oninput="previewMainImage(this)"
                style="width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--gray-3);border-radius:var(--radius);font-family:inherit;font-size:12px;outline:none;">
         <img id="p-image-preview" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:none;margin-top:8px;" alt="">
       </div>
@@ -317,13 +325,13 @@
           <input type="file" accept="image/*" onchange="handleFileSelect(event, 'thumb')">
           <div class="drop-zone-icon">🗂️</div>
           <div class="drop-zone-text"><strong>클릭하거나 드래그</strong></div>
-          <div class="drop-zone-hint">자동 압축됨</div>
+          <div class="drop-zone-hint">큰 사진은 자동으로 줄여서 올립니다</div>
         </div>
         <div class="upload-progress" id="thumb-upload-progress">
           <div class="spinner" style="width:14px;height:14px;"></div>
           <span id="thumb-upload-text">업로드 중...</span>
         </div>
-        <input type="url" id="p-thumbnail" placeholder="또는 URL 직접 입력" oninput="previewThumb(this)"
+        <input type="text" id="p-thumbnail" placeholder="이미지 주소 (올리면 자동으로 채워져요)" oninput="previewThumb(this)"
                style="width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--gray-3);border-radius:var(--radius);font-family:inherit;font-size:12px;outline:none;">
         <img id="p-thumb-preview" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;display:none;margin-top:8px;" alt="">
       </div>
@@ -347,13 +355,13 @@
     </div>
     <div id="gallery-list" class="gallery-list" style="margin-top:10px;"></div>
     <div style="display:flex;gap:8px;margin-bottom:20px;">
-      <button class="btn btn-secondary btn-sm" onclick="addGalleryItem()">+ URL로 추가</button>
+      <button class="btn btn-secondary btn-sm" onclick="addGalleryItem()">+ 주소로 추가</button>
       <button class="btn btn-secondary btn-sm" onclick="addTextBlock()">+ 텍스트 추가</button>
     </div>
 
     <div style="display:flex; gap:10px; justify-content:flex-end;">
       <button class="btn btn-secondary" onclick="closeModal()">취소</button>
-      <button class="btn btn-primary" onclick="saveProject()">저장</button>
+      <button class="btn btn-primary" id="project-save-btn" onclick="saveProject()">저장</button>
     </div>
     </div><!-- /.modal-body -->
   </div>
@@ -374,735 +382,6 @@
 <!-- ────────────────── TOAST ────────────────── -->
 <div id="toast"></div>
 
-<script>
-// ═══════════════════════════════════════════════
-//  CONFIG  (개발자가 수정)
-// ═══════════════════════════════════════════════
-const ADMIN_PASSWORD = 'yrdyrd9999';       // 관리자 비밀번호
-const GITHUB_REPO    = 'kyeom-wade/yrd-portfolio';
-const GITHUB_BRANCH  = 'main';
-// ═══════════════════════════════════════════════
-
-let state = {
-  token: localStorage.getItem('cms_token') || '',
-  projects: [],
-  projectsSHA: '',
-  kv: {},
-  kvSHA: '',
-  contact: {},
-  contactSHA: '',
-  about: {},
-  aboutSHA: '',
-};
-
-// ── Auth ──────────────────────────────────────
-function doLogin() {
-  const pw    = document.getElementById('input-password').value;
-  const token = document.getElementById('input-token').value.trim();
-  const errEl = document.getElementById('login-error');
-  errEl.style.display = 'none';
-
-  if (pw !== ADMIN_PASSWORD) {
-    errEl.textContent = '비밀번호가 올바르지 않습니다.';
-    errEl.style.display = 'block';
-    return;
-  }
-  if (!token) {
-    errEl.textContent = 'GitHub 액세스 토큰을 입력해주세요.';
-    errEl.style.display = 'block';
-    return;
-  }
-
-  state.token = token;
-  localStorage.setItem('cms_token', token);
-  showApp();
-}
-
-function logout() {
-  localStorage.removeItem('cms_token');
-  state.token = '';
-  document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('app').style.display = 'none';
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') {
-    doLogin();
-  }
-});
-
-// ── App Init ──────────────────────────────────
-async function showApp() {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  await Promise.all([loadProjects(), loadKV(), loadContact(), loadAbout()]);
-}
-
-function openSite() {
-  window.open(`https://kyeom-wade.github.io/yrd-portfolio/`, '_blank');
-}
-
-// ── GitHub API ────────────────────────────────
-async function ghFetch(path, options = {}) {
-  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${path}`, {
-    ...options,
-    headers: {
-      'Authorization': `token ${state.token}`,
-      'Accept': 'application/vnd.github.v3+json',
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    }
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `HTTP ${res.status}`);
-  }
-  return res.json();
-}
-
-async function readFile(path) {
-  const data = await ghFetch(`${path}?ref=${GITHUB_BRANCH}`);
-  const content = JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g, '')))));
-  return { content, sha: data.sha };
-}
-
-async function writeFile(path, sha, content, message) {
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(content, null, 2))));
-  return ghFetch(path, {
-    method: 'PUT',
-    body: JSON.stringify({ message, content: encoded, sha, branch: GITHUB_BRANCH }),
-  });
-}
-
-// ── Projects ──────────────────────────────────
-async function loadProjects() {
-  try {
-    const { content, sha } = await readFile('web/data/projects.json');
-    state.projects = content;
-    state.projectsSHA = sha;
-    renderProjects();
-  } catch (e) {
-    toast('프로젝트 로딩 실패: ' + e.message, 'error');
-    document.getElementById('projects-loading').innerHTML = `<span style="color:var(--danger)">로딩 실패. 토큰을 확인하세요.</span>`;
-  }
-}
-
-function renderProjects() {
-  const loading = document.getElementById('projects-loading');
-  const list    = document.getElementById('project-list');
-  const empty   = document.getElementById('projects-empty');
-
-  loading.style.display = 'none';
-
-  if (!state.projects.length) {
-    list.style.display  = 'none';
-    empty.style.display = 'block';
-    return;
-  }
-
-  list.style.display  = 'flex';
-  empty.style.display = 'none';
-  list.innerHTML = state.projects.map((p, i) => `
-    <div class="project-card" draggable="true" data-index="${i}"
-         ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dragDrop(event)">
-      <span class="drag-handle" title="드래그하여 순서 변경">⠿</span>
-      ${p.thumbnail
-        ? `<img class="project-thumb" src="${escHtml(p.thumbnail)}" alt="" onerror="this.style.display='none'">`
-        : `<div class="project-thumb-placeholder">📷</div>`}
-      <div class="project-info">
-        <div class="project-name">${escHtml(p.title || '(제목 없음)')}</div>
-        <div class="project-meta-line">
-          ${p.location ? escHtml(p.location) + ' · ' : ''}${p.year || ''}
-          <span class="project-badge" style="margin-left:4px;">${escHtml(p.category || '')}</span>
-        </div>
-      </div>
-      <div class="project-actions">
-        <button class="btn btn-secondary btn-sm" onclick="openEditProject(${i})">수정</button>
-        <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject(${i})">삭제</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-// Drag-to-reorder
-let dragSrcIndex = null;
-function dragStart(e) {
-  dragSrcIndex = +e.currentTarget.dataset.index;
-  e.dataTransfer.effectAllowed = 'move';
-}
-function dragOver(e) {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-}
-async function dragDrop(e) {
-  e.preventDefault();
-  const target = +e.currentTarget.dataset.index;
-  if (dragSrcIndex === null || dragSrcIndex === target) return;
-  const items = [...state.projects];
-  const [moved] = items.splice(dragSrcIndex, 1);
-  items.splice(target, 0, moved);
-  state.projects = items;
-  renderProjects();
-  await persistProjects('프로젝트 순서 변경');
-}
-
-async function persistProjects(msg = '프로젝트 업데이트') {
-  setSaveStatus(true);
-  try {
-    const res = await writeFile('web/data/projects.json', state.projectsSHA, state.projects, `[CMS] ${msg}`);
-    state.projectsSHA = res.content.sha;
-    toast('저장되었습니다 ✓', 'success');
-  } catch (e) {
-    toast('저장 실패: ' + e.message, 'error');
-  } finally {
-    setSaveStatus(false);
-  }
-}
-
-// ── Project Modal ──────────────────────────────
-function openNewProject() {
-  document.getElementById('modal-title').textContent = '새 프로젝트';
-  document.getElementById('p-index').value = '';
-  clearForm();
-  document.getElementById('project-modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function openEditProject(i) {
-  const p = state.projects[i];
-  document.getElementById('modal-title').textContent = '프로젝트 수정';
-  document.getElementById('p-index').value = i;
-  document.getElementById('p-title').value       = p.title       || '';
-  document.getElementById('p-category').value    = p.category    || 'Commercial';
-  document.getElementById('p-year').value        = p.year        || '';
-  document.getElementById('p-location').value    = p.location    || '';
-  document.getElementById('p-description').value = p.description || '';
-  document.getElementById('p-area').value        = p.specs?.area      || '';
-  document.getElementById('p-usage').value       = p.specs?.usage     || '';
-  document.getElementById('p-structure').value   = p.specs?.structure || '';
-  document.getElementById('p-materials').value   = p.specs?.materials || '';
-  document.getElementById('p-image').value       = p.image     || '';
-  document.getElementById('p-thumbnail').value   = p.thumbnail || '';
-  previewMainImageSrc(p.image);
-  previewThumbSrc(p.thumbnail);
-  renderGalleryList(p.gallery || []);
-  document.getElementById('project-modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeModal() {
-  document.getElementById('project-modal').classList.remove('open');
-  document.body.style.overflow = '';
-}
-
-function clearForm() {
-  ['p-title','p-year','p-location','p-description','p-area','p-usage','p-structure','p-materials','p-image','p-thumbnail']
-    .forEach(id => document.getElementById(id).value = '');
-  document.getElementById('p-category').value = 'Commercial';
-  document.getElementById('p-image-preview').style.display = 'none';
-  document.getElementById('p-thumb-preview').style.display = 'none';
-  renderGalleryList([]);
-}
-
-function buildProjectFromForm() {
-  const title    = document.getElementById('p-title').value.trim();
-  const category = document.getElementById('p-category').value;
-  const year     = document.getElementById('p-year').value.trim();
-  const location = document.getElementById('p-location').value.trim();
-  const desc     = document.getElementById('p-description').value.trim();
-  const area     = document.getElementById('p-area').value.trim();
-  const usage    = document.getElementById('p-usage').value.trim();
-  const structure = document.getElementById('p-structure').value.trim();
-  const materials = document.getElementById('p-materials').value.trim();
-  const image     = document.getElementById('p-image').value.trim();
-  const thumbnail = document.getElementById('p-thumbnail').value.trim() || (image ? image.replace(/w=1920/, 'w=800') : '');
-  const gallery   = getGalleryItems();
-  const id        = title ? title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9가-힣-]/g, '') + '-' + Date.now() % 10000 : 'project-' + Date.now();
-
-  return { id, title, location, year, category, image, thumbnail, description: desc,
-    specs: { area, usage, structure, materials }, gallery };
-}
-
-async function saveProject() {
-  const title = document.getElementById('p-title').value.trim();
-  if (!title) { toast('제목을 입력해주세요', 'error'); return; }
-
-  const indexVal = document.getElementById('p-index').value;
-  const project  = buildProjectFromForm();
-
-  if (indexVal === '') {
-    state.projects.unshift(project);
-  } else {
-    const i = parseInt(indexVal);
-    project.id = state.projects[i].id;
-    state.projects[i] = project;
-  }
-
-  closeModal();
-  renderProjects();
-  await persistProjects(indexVal === '' ? `새 프로젝트 추가: ${title}` : `프로젝트 수정: ${title}`);
-}
-
-// ── Image Upload ───────────────────────────────
-function handleDragOver(e) {
-  e.preventDefault();
-  e.currentTarget.classList.add('dragover');
-}
-function handleDragLeave(e) {
-  e.currentTarget.classList.remove('dragover');
-}
-function handleDrop(e, target) {
-  e.preventDefault();
-  e.currentTarget.classList.remove('dragover');
-  const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
-  if (files.length) processImageFiles(files, target);
-}
-function handleFileSelect(e, target) {
-  const files = [...e.target.files];
-  if (files.length) processImageFiles(files, target);
-  e.target.value = '';
-}
-
-function getUploadFolder(target) {
-  if (target === 'kv') return 'kv';
-  if (target === 'about') return 'about';
-  const title = document.getElementById('p-title')?.value.trim();
-  if (title) return title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9가-힣-]/g, '') || 'misc';
-  return 'misc';
-}
-
-async function processImageFiles(files, target) {
-  const progressEl = document.getElementById(`${target}-upload-progress`);
-  const textEl     = document.getElementById(`${target}-upload-text`);
-  progressEl.classList.add('show');
-  const folder = getUploadFolder(target);
-
-  for (let i = 0; i < files.length; i++) {
-    textEl.textContent = `업로드 중... (${i + 1}/${files.length})`;
-    try {
-      const url = await uploadImageToGitHub(files[i], folder);
-      if (target === 'main') {
-        document.getElementById('p-image').value = url;
-        previewMainImageSrc(url);
-      } else if (target === 'thumb') {
-        document.getElementById('p-thumbnail').value = url;
-        previewThumbSrc(url);
-      } else if (target === 'kv') {
-        document.getElementById('kv-image').value = url;
-        previewKVImageSrc(url);
-      } else if (target === 'about') {
-        document.getElementById('a-image').value = url;
-        previewAboutImageSrc(url);
-      } else {
-        addGalleryItem(url);
-      }
-    } catch (e) {
-      toast('업로드 실패: ' + e.message, 'error');
-    }
-  }
-
-  progressEl.classList.remove('show');
-}
-
-async function uploadImageToGitHub(file, folder = 'misc') {
-  const compressed = await compressImage(file, 1920, 0.85);
-  const base64     = compressed.split(',')[1];
-  const filename   = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpeg`;
-  const path       = `web/images/uploads/${folder}/${filename}`;
-
-  const existing = await ghFetch(`${path}?ref=${GITHUB_BRANCH}`).catch(() => null);
-  const body = {
-    message: `[CMS] 이미지 업로드: ${filename}`,
-    content: base64,
-    branch: GITHUB_BRANCH,
-  };
-  if (existing?.sha) body.sha = existing.sha;
-
-  await ghFetch(path, {
-    method: 'PUT',
-    body: JSON.stringify(body),
-  });
-
-  return `https://kyeom-wade.github.io/yrd-portfolio/images/uploads/${folder}/${filename}`;
-}
-
-function compressImage(file, maxWidth, quality) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const scale  = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width  = Math.round(img.width  * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-// ── Gallery ────────────────────────────────────
-function renderGalleryList(items) {
-  const el = document.getElementById('gallery-list');
-  el.innerHTML = '';
-  items.forEach(item => {
-    if (typeof item === 'string') {
-      addGalleryItem(item);
-    } else if (item.type === 'text') {
-      addTextBlock(item.heading, item.body);
-    } else {
-      addGalleryItem(item.url || '');
-    }
-  });
-}
-
-let galleryDragSrc = null;
-
-function addGalleryItem(url = '') {
-  const el  = document.getElementById('gallery-list');
-  const div = document.createElement('div');
-  div.className = 'gallery-item';
-  div.draggable = true;
-  div.innerHTML = `
-    <span class="gallery-drag-handle" title="드래그하여 순서 변경">⠿</span>
-    <img class="gallery-preview" src="${escHtml(url)}" alt="" onerror="this.src=''">
-    <input type="url" value="${escHtml(url)}" placeholder="https://..." oninput="updateGalleryPreview(this)">
-    <button class="gallery-remove" onclick="this.closest('.gallery-item').remove()" title="삭제">&times;</button>
-  `;
-  attachGalleryDrag(div);
-  el.appendChild(div);
-}
-
-function updateGalleryPreview(input) {
-  input.previousElementSibling.src = input.value;
-}
-
-function addTextBlock(heading = '', body = '') {
-  const el  = document.getElementById('gallery-list');
-  const div = document.createElement('div');
-  div.className = 'gallery-item gallery-item--text';
-  div.draggable = true;
-  div.innerHTML = `
-    <span class="gallery-drag-handle" title="드래그하여 순서 변경">⠿</span>
-    <div class="gallery-text-fields">
-      <input type="text" class="gallery-text-heading" value="${escHtml(heading)}" placeholder="제목 (선택)">
-      <textarea class="gallery-text-body" placeholder="본문 텍스트" rows="3">${escHtml(body)}</textarea>
-    </div>
-    <button class="gallery-remove" onclick="this.closest('.gallery-item').remove()" title="삭제">&times;</button>
-  `;
-  attachGalleryDrag(div);
-  el.appendChild(div);
-}
-
-function attachGalleryDrag(div) {
-  div.addEventListener('dragstart', e => {
-    galleryDragSrc = div;
-    e.dataTransfer.effectAllowed = 'move';
-    setTimeout(() => div.classList.add('dragging'), 0);
-  });
-  div.addEventListener('dragend', () => {
-    div.classList.remove('dragging');
-    document.querySelectorAll('.gallery-item').forEach(i => i.classList.remove('drag-over'));
-  });
-  div.addEventListener('dragover', e => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    document.querySelectorAll('.gallery-item').forEach(i => i.classList.remove('drag-over'));
-    if (div !== galleryDragSrc) div.classList.add('drag-over');
-  });
-  div.addEventListener('drop', e => {
-    e.preventDefault();
-    if (!galleryDragSrc || galleryDragSrc === div) return;
-    div.classList.remove('drag-over');
-    const list = document.getElementById('gallery-list');
-    const items = [...list.children];
-    const srcIdx = items.indexOf(galleryDragSrc);
-    const tgtIdx = items.indexOf(div);
-    if (srcIdx < tgtIdx) list.insertBefore(galleryDragSrc, div.nextSibling);
-    else list.insertBefore(galleryDragSrc, div);
-    galleryDragSrc = null;
-  });
-}
-
-function getGalleryItems() {
-  return [...document.querySelectorAll('#gallery-list .gallery-item')].map(item => {
-    if (item.classList.contains('gallery-item--text')) {
-      const heading = item.querySelector('.gallery-text-heading').value.trim();
-      const body    = item.querySelector('.gallery-text-body').value.trim();
-      if (!heading && !body) return null;
-      return { type: 'text', heading, body };
-    } else {
-      const url = item.querySelector('input[type="url"]').value.trim();
-      return url ? { type: 'image', url } : null;
-    }
-  }).filter(Boolean);
-}
-
-function previewMainImage(input) { previewMainImageSrc(input.value); }
-function previewMainImageSrc(src) {
-  const img = document.getElementById('p-image-preview');
-  if (src) { img.src = src; img.style.display = 'block'; }
-  else { img.style.display = 'none'; }
-}
-function previewThumb(input) { previewThumbSrc(input.value); }
-function previewThumbSrc(src) {
-  const img = document.getElementById('p-thumb-preview');
-  if (src) { img.src = src; img.style.display = 'block'; }
-  else { img.style.display = 'none'; }
-}
-
-// ── Delete Confirm ─────────────────────────────
-let pendingDeleteIndex = null;
-function confirmDeleteProject(i) {
-  pendingDeleteIndex = i;
-  const name = state.projects[i]?.title || '이 프로젝트';
-  document.getElementById('confirm-title').textContent = '프로젝트 삭제';
-  document.getElementById('confirm-msg').textContent   = `"${name}"를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`;
-  document.getElementById('confirm-ok').onclick = doDeleteProject;
-  document.getElementById('confirm-overlay').classList.add('open');
-}
-function closeConfirm() {
-  document.getElementById('confirm-overlay').classList.remove('open');
-  pendingDeleteIndex = null;
-}
-async function doDeleteProject() {
-  if (pendingDeleteIndex === null) return;
-  const name = state.projects[pendingDeleteIndex]?.title;
-  state.projects.splice(pendingDeleteIndex, 1);
-  closeConfirm();
-  renderProjects();
-  await persistProjects(`프로젝트 삭제: ${name}`);
-}
-
-// ── KV (single key visual) ────────────────────
-async function loadKV() {
-  try {
-    const { content, sha } = await readFile('web/data/kv.json');
-    const items = Array.isArray(content) ? content : (content ? [content] : []);
-    // The site shows the first entry that has an image
-    const item  = items.find(i => i.image) || items[0] || {};
-    state.kv    = item;
-    state.kvSHA = sha;
-    document.getElementById('kv-image').value = item.image || '';
-    previewKVImageSrc(item.image);
-    document.getElementById('kv-loading').style.display = 'none';
-    document.getElementById('kv-form').style.display    = 'block';
-  } catch (e) {
-    toast('메인배너 로딩 실패: ' + e.message, 'error');
-    document.getElementById('kv-loading').innerHTML = `<span style="color:var(--danger)">로딩 실패. 토큰을 확인하세요.</span>`;
-  }
-}
-
-async function saveKV() {
-  const image = document.getElementById('kv-image').value.trim();
-  if (!image) { toast('이미지를 넣어주세요', 'error'); return; }
-  const item = { image };
-
-  setSaveStatus(true);
-  try {
-    // Stored as a one-item list so the site's loader stays the same
-    const res = await writeFile('web/data/kv.json', state.kvSHA, [item], '[CMS] 메인배너 이미지 수정');
-    state.kvSHA = res.content.sha;
-    state.kv    = item;
-    toast('저장되었습니다 ✓', 'success');
-  } catch (e) {
-    toast('저장 실패: ' + e.message, 'error');
-  } finally {
-    setSaveStatus(false);
-  }
-}
-
-function previewKVImageSrc(src) {
-  const img = document.getElementById('kv-image-preview');
-  if (src) { img.src = src; img.style.display = 'block'; }
-  else { img.style.display = 'none'; }
-}
-
-// ── Contact ────────────────────────────────────
-async function loadContact() {
-  try {
-    const { content, sha } = await readFile('web/data/contact.json');
-    state.contact    = content;
-    state.contactSHA = sha;
-    document.getElementById('c-phone').value     = content.phone     || '';
-    document.getElementById('c-email').value     = content.email     || '';
-    document.getElementById('c-instagram').value = content.instagram || '';
-    document.getElementById('c-hours').value     = content.hours     || '';
-    document.getElementById('c-address').value   = content.address   || '';
-    document.getElementById('contact-loading').style.display = 'none';
-    document.getElementById('contact-form').style.display    = 'block';
-  } catch (e) {
-    toast('연락처 로딩 실패: ' + e.message, 'error');
-  }
-}
-
-async function saveContact() {
-  const contact = {
-    phone:     document.getElementById('c-phone').value.trim(),
-    email:     document.getElementById('c-email').value.trim(),
-    instagram: document.getElementById('c-instagram').value.trim(),
-    address:   document.getElementById('c-address').value.trim(),
-    hours:     document.getElementById('c-hours').value.trim(),
-  };
-  setSaveStatus(true);
-  try {
-    const res = await writeFile('web/data/contact.json', state.contactSHA, contact, '[CMS] 연락처 업데이트');
-    state.contactSHA = res.content.sha;
-    state.contact    = contact;
-    toast('저장되었습니다 ✓', 'success');
-  } catch (e) {
-    toast('저장 실패: ' + e.message, 'error');
-  } finally {
-    setSaveStatus(false);
-  }
-}
-
-// ── About ──────────────────────────────────────
-async function loadAbout() {
-  try {
-    const { content, sha } = await readFile('web/data/about.json');
-    state.about    = content;
-    state.aboutSHA = sha;
-    document.getElementById('a-headline').value     = content.headline || '';
-    document.getElementById('a-tagline').value      = content.tagline || '';
-    document.getElementById('a-visionTitle').value  = content.visionTitle || '';
-    document.getElementById('a-intro').value        = content.intro || content.body || '';
-    document.getElementById('a-historyTitle').value = content.historyTitle || '';
-    document.getElementById('a-image').value    = content.image || '';
-    previewAboutImageSrc(content.image || '');
-    renderAboutItems('principles', content.principles || []);
-    renderAboutItems('history', content.history || []);
-    document.getElementById('about-loading').style.display = 'none';
-    document.getElementById('about-form').style.display    = 'block';
-  } catch (e) {
-    toast('About 로딩 실패: ' + e.message, 'error');
-  }
-}
-
-function previewAboutImageSrc(src) {
-  const img = document.getElementById('a-image-preview');
-  if (src) { img.src = src; img.style.display = 'block'; }
-  else { img.style.display = 'none'; }
-}
-
-function renderAboutItems(type, items) {
-  const el = document.getElementById(`a-${type}`);
-  el.innerHTML = '';
-  items.forEach(item => addAboutItem(type, item));
-}
-
-function addAboutItem(type, item = {}) {
-  const el  = document.getElementById(`a-${type}`);
-  const div = document.createElement('div');
-  div.className = 'about-item';
-  const imageField = type === 'principles' ? `
-      <div class="form-group">
-        <label>이미지 URL</label>
-        <input type="url" data-field="image" placeholder="https://..." value="${escHtml(item.image)}">
-      </div>` : '';
-  const yearField = type === 'history' ? `
-      <div class="form-group">
-        <label>연도</label>
-        <input type="text" data-field="year" inputmode="numeric" placeholder="2015" value="${escHtml(item.year)}">
-      </div>` : '';
-  div.innerHTML = `
-    <div class="about-item-fields">
-      ${yearField}${imageField}
-      <div class="form-group">
-        <label>제목</label>
-        <input type="text" data-field="title" value="${escHtml(item.title)}">
-      </div>
-      <div class="form-group">
-        <label>설명</label>
-        <textarea data-field="body" rows="2">${escHtml(item.body)}</textarea>
-      </div>
-    </div>
-    <div class="about-item-actions">
-      <button class="btn btn-secondary btn-sm" title="위로" onclick="moveAboutItem(this, -1)">↑</button>
-      <button class="btn btn-secondary btn-sm" title="아래로" onclick="moveAboutItem(this, 1)">↓</button>
-      <button class="btn btn-secondary btn-sm" title="삭제" onclick="this.closest('.about-item').remove()">삭제</button>
-    </div>`;
-  el.appendChild(div);
-}
-
-function moveAboutItem(btn, dir) {
-  const item = btn.closest('.about-item');
-  const sibling = dir < 0 ? item.previousElementSibling : item.nextElementSibling;
-  if (!sibling) return;
-  if (dir < 0) item.parentNode.insertBefore(item, sibling);
-  else item.parentNode.insertBefore(sibling, item);
-}
-
-function getAboutItems(type) {
-  return [...document.querySelectorAll(`#a-${type} .about-item`)].map(div => {
-    const item = {};
-    div.querySelectorAll('[data-field]').forEach(f => { item[f.dataset.field] = f.value.trim(); });
-    return item;
-  }).filter(item => item.title || item.body);
-}
-
-async function saveAbout() {
-  const about = {
-    headline:     document.getElementById('a-headline').value.trim(),
-    tagline:      document.getElementById('a-tagline').value.trim(),
-    visionTitle:  document.getElementById('a-visionTitle').value.trim(),
-    intro:        document.getElementById('a-intro').value.trim(),
-    image:        document.getElementById('a-image').value.trim(),
-    principles:   getAboutItems('principles'),
-    historyTitle: document.getElementById('a-historyTitle').value.trim(),
-    history:      getAboutItems('history'),
-  };
-  setSaveStatus(true);
-  try {
-    const res = await writeFile('web/data/about.json', state.aboutSHA, about, '[CMS] About 업데이트');
-    state.aboutSHA = res.content.sha;
-    state.about    = about;
-    toast('저장되었습니다 ✓', 'success');
-  } catch (e) {
-    toast('저장 실패: ' + e.message, 'error');
-  } finally {
-    setSaveStatus(false);
-  }
-}
-
-// ── Tabs ────────────────────────────────────────
-function switchTab(name, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById(`tab-${name}`).classList.add('active');
-}
-
-// ── Toast ───────────────────────────────────────
-let toastTimer;
-function toast(msg, type = 'default') {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className   = 'show ' + type;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.className = '', 3000);
-}
-
-// ── Save Status ─────────────────────────────────
-function setSaveStatus(on) {
-  document.getElementById('save-status').style.display = on ? 'flex' : 'none';
-}
-
-// ── Escape HTML ─────────────────────────────────
-function escHtml(str) {
-  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ── Auto login if token in session ──────────────
-if (state.token) {
-  showApp().catch(() => {});
-}
-</script>
+<script src="admin.js"></script>
 </body>
 </html>

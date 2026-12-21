@@ -27,7 +27,6 @@ jobs:
         run: |
           mkdir -p dist
           cp -r web/. dist/
-          cp -r admin dist/admin
 
       - uses: actions/configure-pages@v4
 
