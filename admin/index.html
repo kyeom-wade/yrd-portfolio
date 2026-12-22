@@ -410,6 +410,7 @@
               <span><strong>맨 아래에 사진 올리기</strong> · 눌러서 고르거나 여기에 끌어다 놓으세요</span>
             </div>
             <input type="file" id="gallery-insert-file" accept="image/*" multiple hidden onchange="handleFileSelect(event, 'gallery')">
+            <input type="file" id="gallery-slot-file" accept="image/*" hidden onchange="handleSlotFile(event)">
             <div class="upload-progress" id="gallery-upload-progress"><div class="spinner"></div><span id="gallery-upload-text"></span></div>
           </section>
         </div>
@@ -440,20 +441,6 @@
   </div>
 </div>
 
-<!-- ────────────────── 미리보기 ────────────────── -->
-<div id="preview" class="preview" role="dialog" aria-modal="true" aria-label="미리보기">
-  <header class="preview-bar">
-    <div class="preview-heading">
-      <strong>미리보기</strong>
-      <span>저장하기 전 내용이에요. 사이트에는 아직 반영되지 않았어요.</span>
-    </div>
-    <div class="segments" role="group" aria-label="화면 크기">
-      <button class="segment active" data-device="desktop" onclick="setPreviewDevice('desktop')">데스크톱</button>
-      <button class="segment" data-device="mobile" onclick="setPreviewDevice('mobile')">모바일</button>
-    </div>
-    <button class="btn btn-secondary" onclick="closePreview()">닫기</button>
-  </header>
-  <div class="preview-stage"><iframe id="preview-frame" title="프로젝트 상세 페이지 미리보기"></iframe></div>
 </div>
 
 <!-- ────────────────── 확인 창 ────────────────── -->

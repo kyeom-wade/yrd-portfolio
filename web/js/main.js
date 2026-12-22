@@ -410,15 +410,23 @@ function initProjectDetail(projects, preview) {
   const galleryContainer = detailPage.querySelector('.gallery-container');
   if (galleryContainer && project.gallery) {
     galleryContainer.innerHTML = '';
-    // 블록 하나를 그립니다. layout: (없음) 한 단 · "half" 두 단 중 한 칸 · "split" 글의 제목과 본문을 좌우로
+    // 블록 하나가 한 줄입니다. layout: (없음) 한 단 · 사진 "pair" 두 장을 나란히 · 글 "split" 제목과 본문을 좌우로
+    const image = (url) => {
+      const img = document.createElement('img');
+      img.className = 'gallery-image';
+      img.src = url;
+      img.alt = project.title;
+      img.loading = 'lazy';
+      return img;
+    };
     const build = (item) => {
-      if (typeof item === 'string' || item.type === 'image') {
-        const img = document.createElement('img');
-        img.className = 'gallery-image';
-        img.src = typeof item === 'string' ? item : item.url;
-        img.alt = project.title;
-        img.loading = 'lazy';
-        return img;
+      if (typeof item === 'string') return image(item);
+      if (item.type === 'image') {
+        if (item.layout !== 'pair' || !item.url2) return image(item.url);
+        const row = document.createElement('div');
+        row.className = 'gallery-row';
+        row.append(image(item.url), image(item.url2));
+        return row;
       }
       if (item.type !== 'text') return null;
       const block = document.createElement('div');
@@ -438,18 +446,9 @@ function initProjectDetail(projects, preview) {
       }
       return block;
     };
-    // 이어지는 "두 단" 블록은 둘씩 한 줄에 나란히 놓습니다.
-    let row = null;
     project.gallery.forEach((item) => {
       const el = build(item);
-      if (!el) return;
-      if (item.layout !== 'half') { row = null; galleryContainer.appendChild(el); return; }
-      if (!row || row.children.length === 2) {
-        row = document.createElement('div');
-        row.className = 'gallery-row';
-        galleryContainer.appendChild(row);
-      }
-      row.appendChild(el);
+      if (el) galleryContainer.appendChild(el);
     });
   }
 
@@ -465,21 +464,25 @@ function initProjectDetail(projects, preview) {
 }
 
 // --- 관리자 화면 미리보기 ---
-// 관리자 화면이 이 페이지를 틀 안에 띄우고, 저장하기 전의 프로젝트 내용을 보내 줍니다.
+// 관리자 화면이 이 페이지를 새 탭으로 열고, 저장하기 전의 프로젝트 내용을 보내 줍니다.
+// 편집기에서 고칠 때마다 다시 보내 주므로, 받을 때마다 보던 위치를 지킨 채 새로 그립니다.
 // 아무나 내용을 바꿔 보여 주지 못하도록, 관리자 화면 주소에서 온 것만 받습니다.
 const PREVIEW_ORIGINS = ['https://yrd-portfolio-admin-two.vercel.app'];
 
 function initPreview() {
   const asked = new URLSearchParams(window.location.search).has('preview');
-  if (!asked || window.parent === window) return false;
+  const admin = window.opener || (window.parent !== window ? window.parent : null);
+  if (!asked || !admin) return false;
   window.addEventListener('message', e => {
-    if (e.source !== window.parent) return;
+    if (e.source !== admin) return;
     if (e.origin !== window.location.origin && !PREVIEW_ORIGINS.includes(e.origin)) return;
     if (e.data && e.data.type === 'yrd-preview' && e.data.project) {
+      const y = window.scrollY;
       initProjectDetail([e.data.project], e.data.project);
+      window.scrollTo(0, y);
     }
   });
-  window.parent.postMessage({ type: 'yrd-preview-ready' }, '*');
+  admin.postMessage({ type: 'yrd-preview-ready' }, '*');
   return true;
 }
 

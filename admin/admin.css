@@ -762,54 +762,38 @@ input:focus, select:focus, textarea:focus {
 }
 .gallery-item--text .block { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .block-side { display: flex; align-items: center; gap: 4px; height: 32px; }
+.block-images { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.gallery-item[data-layout="pair"] .block-images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .block-image {
-  display: block;
+  position: relative;
+  display: grid;
+  place-items: center;
   aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
   border-radius: var(--r-control);
   background: var(--raised);
+  color: var(--text-3);
   overflow: hidden;
+  cursor: pointer;
+  transition: opacity 140ms var(--ease), color 140ms var(--ease);
 }
-.block-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.block-image:hover { color: var(--text); }
+.block-image:has(img[src]):hover { opacity: 0.8; }
+.block-image:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+.block-image.is-loading { opacity: 0.5; pointer-events: none; }
+.block-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .block-image img:not([src]) { display: none; }
+.block-image .icon { width: 18px; height: 18px; }
+/* 두 단: 사이트처럼 세로 4:5 두 칸. 둘째 칸은 두 단일 때만 보입니다 */
+.gallery-item[data-layout="pair"] .block-image { aspect-ratio: 4 / 5; }
+.gallery-item:not([data-layout="pair"]) .block-image[data-slot="2"] { display: none; }
 .block-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .block-kind { font-size: 13px; line-height: 32px; color: var(--text-3); }
 .gallery-item--text .block-kind { display: none; }
 .block-controls { display: flex; gap: 2px; }
 
 .gallery-text-heading { font-weight: 600; }
-
-/* ── 미리보기: 공개 사이트의 실제 상세 페이지 ── */
-.preview {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 250;
-  flex-direction: column;
-  background: var(--bg);
-}
-.preview.open { display: flex; }
-.preview-bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: var(--header-h);
-  padding: 0 24px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-}
-.preview-heading { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1; }
-.preview-heading strong { font-size: 16px; }
-.preview-heading span { font-size: 13px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.preview-stage { flex: 1; display: flex; justify-content: center; min-height: 0; }
-.preview-stage iframe { width: 100%; height: 100%; border: none; background: #fff; }
-.preview.is-mobile .preview-stage { padding: 24px 0; }
-.preview.is-mobile iframe {
-  width: 390px;
-  max-width: 100%;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-card);
-}
 
 /* ── 편집기: 프로젝트 한 장 ── */
 .sr-only {
@@ -1096,10 +1080,8 @@ input:focus, select:focus, textarea:focus {
   .gallery-item--text .block { grid-template-columns: 24px minmax(0, 1fr); }
   .block-side .grip { display: none; }
   .block-controls { grid-column: 2 / -1; }
-  .preview-heading span, .editor-heading { display: none; }
+  .editor-heading { display: none; }
   .editor-actions { margin-left: auto; }
-  .preview-bar { padding: 0 16px; gap: 8px; }
-  .preview-heading { flex: 1; }
   .editor-state, #editor-view { display: none; }
   .item { grid-template-columns: minmax(0, 1fr) auto; }
   .item > .no { display: none; }

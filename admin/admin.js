@@ -775,7 +775,7 @@ function renderGalleryList(items) {
   items.forEach(item => {
     if (typeof item === 'string') addGalleryItem(item);
     else if (item.type === 'text') addTextBlock(item.heading, item.body, null, item.layout);
-    else addGalleryItem(item.url || '', null, item.layout);
+    else addGalleryItem(item.url || '', null, item.layout, item.url2 || '');
   });
 }
 
@@ -794,21 +794,20 @@ const blockControls = `
         ${blockButton('x', '빼기', 'removeGalleryItem(this)')}
       </span>`;
 
-// 블록마다 고르는 배치. 값은 저장되는 layout 그대로이고, 빈 값이 기본(한 단)입니다.
+// 블록 하나가 상세 페이지의 한 줄입니다. 블록마다 배치를 고르고, 값은 저장되는 layout 그대로입니다(빈 값이 기본인 한 단).
 const LAYOUTS = {
-  image: [['', '한 단'], ['half', '두 단']],
-  text:  [['', '한 단'], ['split', '두 단'], ['half', '사진 옆']],
+  image: [['', '한 단'], ['pair', '두 단']],
+  text:  [['', '한 단'], ['split', '두 단']],
 };
 // 배치마다 권장 사진 크기와 놓이는 방식. 사이트의 갤러리 폭(최대 760px, 두 단은 한 칸 368px)의 두 배를 기준으로 잡았습니다.
 const LAYOUT_HINTS = {
   image: {
     '':   '권장 1600×1067 (가로 3:2). 세로 길이는 자유예요',
-    half: '권장 1080×1350 (세로 4:5). 다른 비율은 가운데 기준으로 잘려요. 바로 다음 두 단 블록과 나란히 놓여요',
+    pair: '사진 2장이 한 줄에 나란히 놓여요. 장당 권장 1080×1350 (세로 4:5). 다른 비율은 가운데 기준으로 잘려요',
   },
   text: {
     '':    '',
     split: '제목은 왼쪽, 본문은 오른쪽에 놓여요',
-    half:  '바로 앞이나 뒤의 두 단 사진과 나란히 놓여요',
   },
 };
 const knownLayout = (kind, layout) => (LAYOUTS[kind].some(([v]) => v === layout) ? layout : '');
@@ -832,7 +831,14 @@ function placeBlock(div, before) {
 }
 
 // 사진은 파일로만 넣습니다. 주소는 저장할 때 쓰려고 블록 안에 보이지 않게 들고 있습니다.
-function addGalleryItem(url, before = null, layout = '') {
+// 칸을 누르면 그 자리의 사진을 넣거나 바꿉니다. 둘째 칸은 두 단일 때만 보입니다.
+const photoSlot = (n, url) => `
+        <button type="button" class="block-image" data-slot="${n}" onclick="pickSlotPhoto(this)" title="사진 넣기 · 바꾸기" aria-label="${n === 1 ? '첫째' : '둘째'} 사진 넣기 · 바꾸기">
+          <img src="${escHtml(imgSrc(url))}" alt="" onerror="this.removeAttribute('src')">${icon('plus')}
+          <input type="hidden" class="gallery-url" value="${escHtml(url)}">
+        </button>`;
+
+function addGalleryItem(url, before = null, layout = '', url2 = '') {
   layout = knownLayout('image', layout);
   const div = document.createElement('div');
   div.className = 'gallery-item';
@@ -840,14 +846,37 @@ function addGalleryItem(url, before = null, layout = '') {
   div.innerHTML = `${blockInserter}
     <div class="block">
       ${blockSide}
-      <span class="block-image"><img src="${escHtml(imgSrc(url))}" alt="" onerror="this.removeAttribute('src')"></span>
+      <span class="block-images">${photoSlot(1, url)}${photoSlot(2, url2)}</span>
       <div class="block-body">
         <span class="block-kind">사진</span>${layoutPick('image', layout)}
-        <input type="hidden" class="gallery-url" value="${escHtml(url)}">
       </div>
       ${blockControls}
     </div>`;
   placeBlock(div, before);
+}
+
+// 블록 안의 사진 칸 하나를 채우거나 바꿉니다
+let slotTarget = null;
+function pickSlotPhoto(btn) {
+  slotTarget = btn;
+  $('gallery-slot-file').click();
+}
+async function handleSlotFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  const slot = slotTarget;
+  slotTarget = null;
+  if (!file || !slot) return;
+  slot.classList.add('is-loading');
+  try {
+    const path = await uploadImage(file, getUploadFolder('gallery'));
+    slot.querySelector('.gallery-url').value = path;
+    slot.querySelector('img').src = imgSrc(path);
+    markEditorDirty();
+  } catch (err) {
+    toast(`“${file.name}”을(를) 올리지 못했어요: ${err.message}`, 'error');
+  }
+  slot.classList.remove('is-loading');
 }
 
 function addTextBlock(heading = '', body = '', before = null, layout = '') {
@@ -936,8 +965,11 @@ function getGalleryItems() {
       const body    = item.querySelector('.gallery-text-body').value.trim();
       return heading || body ? { type: 'text', heading, body, ...layout } : null;
     }
-    const url = item.querySelector('.gallery-url').value.trim();
-    return url ? { type: 'image', url, ...layout } : null;
+    // 두 단은 사진 2장. 한 장만 넣었으면 한 단으로 저장해서 반쪽만 비어 보이지 않게 합니다.
+    const [a, b] = [...item.querySelectorAll('.gallery-url')].map(i => i.value.trim());
+    if (item.dataset.layout !== 'pair') return a ? { type: 'image', url: a } : null;
+    if (a && b) return { type: 'image', url: a, url2: b, layout: 'pair' };
+    return a || b ? { type: 'image', url: a || b } : null;
   }).filter(Boolean);
 }
 
@@ -980,9 +1012,10 @@ function refreshEditorSummary() {
     ? '관리자 화면에만 남아요. 사이트의 목록·상세·연혁에 나오지 않아요.'
     : '저장하면 1분쯤 뒤 사이트에 보여요.';
   const blocks = getGalleryItems();
-  const photos = blocks.filter(b => b.type === 'image').length;
+  const photoBlocks = blocks.filter(b => b.type === 'image');
+  const photos = photoBlocks.length + photoBlocks.filter(b => b.url2).length;
   $('gallery-count').textContent = blocks.length
-    ? [photos && `사진 ${photos}`, blocks.length - photos && `글 ${blocks.length - photos}`].filter(Boolean).join(' · ')
+    ? [photos && `사진 ${photos}`, blocks.length - photoBlocks.length && `글 ${blocks.length - photoBlocks.length}`].filter(Boolean).join(' · ')
     : '';
 }
 
@@ -993,8 +1026,9 @@ function focusField(target) {
 }
 
 // ── 미리보기 ──────────────────────────────────
-// 저장하기 전의 내용을 공개 사이트의 실제 상세 페이지에 넣어 보여 줍니다.
-// 사이트 쪽(web/js/main.js)이 준비됐다고 알려 오면, 지금 편집기에 있는 내용을 보냅니다.
+// 저장하기 전의 내용을 공개 사이트의 실제 상세 페이지에 넣어, 브라우저의 새 탭으로 보여 줍니다.
+// 사이트 쪽(web/js/main.js)이 준비됐다고 알려 오면 지금 편집기에 있는 내용을 보내고,
+// 그 뒤로는 편집기에서 고칠 때마다 열려 있는 탭에 다시 보냅니다.
 function draftForPreview() {
   const i = $('p-index').value;
   const p = buildProjectFromForm(i === '' ? {} : projects()[parseInt(i, 10)]);
@@ -1003,36 +1037,44 @@ function draftForPreview() {
     ...p,
     image: imgSrc(p.image),
     thumbnail: imgSrc(p.thumbnail),
-    gallery: p.gallery.map(g => (g.type === 'image' ? { ...g, url: imgSrc(g.url) } : g)),
+    gallery: p.gallery.map(g => (g.type === 'image'
+      ? { ...g, url: imgSrc(g.url), ...(g.url2 ? { url2: imgSrc(g.url2) } : {}) } : g)),
   };
 }
 
+let previewWin = null;
+const previewOpen = () => previewWin && !previewWin.closed;
+
 function openPreview() {
-  setPreviewDevice('desktop');
-  $('preview-frame').src = `${siteBase()}/project-detail.html?preview=1`;
-  $('preview').classList.add('open');
+  if (previewOpen()) { sendPreview(); previewWin.focus(); return; }
+  previewWin = window.open(`${siteBase()}/project-detail.html?preview=1`, 'yrd-preview');
+  if (!previewWin) toast('브라우저가 새 탭을 막았어요. 주소창의 팝업 허용을 눌러 주세요', 'error');
 }
 
-function closePreview() {
-  $('preview').classList.remove('open');
-  $('preview-frame').src = 'about:blank';
-}
-
-function setPreviewDevice(device) {
-  $('preview').classList.toggle('is-mobile', device === 'mobile');
-  document.querySelectorAll('[data-device]').forEach(b => {
-    b.classList.toggle('active', b.dataset.device === device);
-    b.setAttribute('aria-pressed', b.dataset.device === device);
-  });
-}
-
-window.addEventListener('message', e => {
-  const frame = $('preview-frame');
-  if (e.source !== frame.contentWindow || e.data?.type !== 'yrd-preview-ready') return;
-  frame.contentWindow.postMessage(
+function sendPreview() {
+  if (!previewOpen() || !$('project-editor').classList.contains('open')) return;
+  previewWin.postMessage(
     { type: 'yrd-preview', project: draftForPreview() },
     new URL(siteBase(), location.href).origin,
   );
+}
+
+window.addEventListener('message', e => {
+  if (!previewOpen() || e.source !== previewWin || e.data?.type !== 'yrd-preview-ready') return;
+  sendPreview();
+});
+
+// 글자를 치거나 블록을 더하고 빼고 옮기면, 잠깐 기다렸다가 열려 있는 미리보기 탭에 보냅니다
+let previewTimer = null;
+function queuePreview() {
+  if (!previewOpen()) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(sendPreview, 250);
+}
+$('project-editor').addEventListener('input', queuePreview);
+$('project-editor').addEventListener('change', queuePreview);
+new MutationObserver(queuePreview).observe($('project-editor'), {
+  childList: true, subtree: true, attributes: true, attributeFilter: ['data-layout', 'src'],
 });
 
 // ── 확인 창 ───────────────────────────────────
@@ -1061,7 +1103,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && $('login-screen').style.display !== 'none') doLogin();
   if (e.key !== 'Escape') return;
   if (answer) answer(false);
-  else if ($('preview').classList.contains('open')) closePreview();
   else if ($('project-editor').classList.contains('open')) closeEditor();
 });
 
