@@ -127,7 +127,7 @@ async function showApp() {
 }
 
 // SITE_URL 환경변수가 없을 때 쓰는 공개 사이트 주소
-const DEFAULT_SITE = 'https://yrd-portfolio-beryl.vercel.app';
+const DEFAULT_SITE = 'https://yeorumdesign.vercel.app';
 const siteBase = () => (state.siteUrl || DEFAULT_SITE).replace(/\/+$/, '');
 
 function openSite() {
