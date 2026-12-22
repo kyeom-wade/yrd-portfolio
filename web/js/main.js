@@ -2,6 +2,28 @@
    YRD Portfolio - Main Script
    ============================================ */
 
+// --- 방문 통계 (Google Analytics 4) ---
+// GA4 웹 스트림의 측정 ID("G-"로 시작)를 넣으면 모든 페이지에서 켜집니다. 비워 두면 아무것도 불러오지 않습니다.
+const GA_ID = 'G-EF853HX000';
+
+(function () {
+  if (!/^G-[A-Z0-9]+$/.test(GA_ID)) return;
+  // 내 컴퓨터에서 띄운 화면과 관리자의 미리보기는 방문으로 세지 않습니다.
+  const local = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+  const preview = new URLSearchParams(window.location.search).has('preview');
+  if (local || preview) return;
+
+  const tag = document.createElement('script');
+  tag.async = true;
+  tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+  document.head.appendChild(tag);
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', GA_ID);
+})();
+
 // --- Menu Overlay (mobile) ---
 (function () {
   const menuBtn = document.getElementById('menuBtn');
@@ -119,17 +141,39 @@ function initHome(home, about) {
   const story = document.getElementById('story');
   if (story && steps.length) {
     story.querySelector('.story-steps').innerHTML = steps.map((p, i) => `
-      <li class="story-step" data-index="${i}">
+      <li class="story-step" data-img="${esc(p.image || '')}">
         ${p.image ? `<div class="story-step-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
         <h3 class="story-title">${esc(p.title)}</h3>
         <p class="story-text">${esc(p.body)}</p>
       </li>`).join('');
-    story.querySelector('.story-visual').innerHTML = steps.map((p, i) =>
-      p.image ? `<img class="story-frame" data-index="${i}" src="${esc(p.image)}" alt="" loading="lazy">` : '').join('');
     story.hidden = false;
+    initStoryHover(story);
   }
 
+  initFaq(home);
   initHomeScroll();
+}
+
+// --- Home: FAQ accordion ---
+// 관리자 화면의 홈 화면 탭에서 고치는 질문과 답. 하나도 없으면 구역을 숨깁니다.
+function initFaq(home) {
+  const section = document.getElementById('faq');
+  const items = ((home && home.faq) || []).filter(f => f.title && f.body);
+  if (!section || !items.length) return;
+
+  section.querySelector('.faq-list').innerHTML = items.map((f, i) => `
+    <li class="faq-item">
+      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-${i}">
+        <span>${esc(f.title)}</span><span class="faq-icon" aria-hidden="true"></span>
+      </button>
+      <div class="faq-a" id="faq-a-${i}"><div><p>${esc(f.body)}</p></div></div>
+    </li>`).join('');
+
+  section.querySelectorAll('.faq-q').forEach(btn => btn.addEventListener('click', () => {
+    const open = btn.closest('.faq-item').classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open);
+  }));
+  section.hidden = false;
 }
 
 // --- Home: scroll-driven interactions ---
@@ -161,13 +205,6 @@ function initHomeScroll() {
   const stage = document.querySelector('.hero-stage');
   const banner = document.querySelector('.hero-banner');
   const statement = document.querySelector('.home-statement');
-  const steps = [...document.querySelectorAll('.story-step')];
-  const frames = [...document.querySelectorAll('.story-frame')];
-  const story = document.getElementById('story');
-  const storySticky = story?.querySelector('.story-sticky');
-  let storyPinned = false;
-  let stepDistance = 0;
-  let activeStep = -1;
 
   document.body.classList.add('has-scroll-fx');
 
@@ -207,50 +244,7 @@ function initHomeScroll() {
       words.forEach((w, i) => w.classList.toggle('is-on', i < lit));
     }
 
-    // 3. Story: the whole block is pinned; scroll progress picks the step
-    if (steps.length) {
-      let next = 0;
-      if (storyPinned) {
-        const r = story.getBoundingClientRect();
-        const p = clamp((header - r.top) / Math.max(stepDistance * (steps.length - 1), 1));
-        // Equal share of the scroll for every step
-        next = Math.min(steps.length - 1, Math.floor(p * steps.length));
-      } else {
-        let best = Infinity;
-        steps.forEach((el, i) => {
-          const r = el.getBoundingClientRect();
-          const d = Math.abs(r.top + r.height / 2 - vh / 2);
-          if (d < best) { best = d; next = i; }
-        });
-      }
-      if (next !== activeStep) {
-        activeStep = next;
-        steps.forEach((s, i) => s.classList.toggle('is-active', i === next));
-        frames.forEach(f => f.classList.toggle('is-active', +f.dataset.index === next));
-      }
-    }
   }
-
-  // Pinned story: give each step ~60% of a screen of scroll
-  function layout() {
-    storyPinned = !!(story && desktop.matches && steps.length > 1);
-    if (storyPinned) {
-      stepDistance = window.innerHeight * 0.6;
-      story.style.height = `${storySticky.offsetHeight + stepDistance * (steps.length - 1)}px`;
-    } else if (story) {
-      story.style.height = '';
-    }
-    activeStep = -1;
-    update();
-  }
-
-  // Clicking a step jumps to its scroll position
-  steps.forEach((step, i) => step.addEventListener('click', () => {
-    if (!storyPinned) return;
-    const top = story.getBoundingClientRect().top + window.scrollY - header;
-    const range = stepDistance * (steps.length - 1);
-    window.scrollTo({ top: top + range * (i + 0.5) / steps.length, behavior: 'smooth' });
-  }));
 
   let ticking = false;
   const onScroll = () => {
@@ -260,9 +254,69 @@ function initHomeScroll() {
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', layout);
-  desktop.addEventListener('change', layout);
-  layout();
+  window.addEventListener('resize', update);
+  desktop.addEventListener('change', update);
+  update();
+}
+
+// --- Home: hover reveal ("우리가 일하는 방식") ---
+// 줄에 마우스를 올리면 그 줄의 사진이 나타나 커서를 조금 늦게 따라옵니다.
+// 마우스가 없는 기기에서는 켜지 않고, 사진을 줄마다 그대로 보여 줍니다.
+function initStoryHover(story) {
+  const float = story.querySelector('.story-float');
+  const list = story.querySelector('.story-steps');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 769px)');
+  if (!float || !list || !canHover.matches) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const img = float.querySelector('img');
+  const steps = [...list.querySelectorAll('.story-step')];
+  steps.forEach(step => { if (step.dataset.img) new Image().src = step.dataset.img; }); // 미리 받아 둡니다
+  story.classList.add('has-hover-reveal');
+
+  // 커서 오른쪽 위에 두되, 화면 밖으로 나가지 않게 합니다
+  const GAP = 24;
+  const target = e => {
+    const w = float.offsetWidth, h = float.offsetHeight;
+    const x = e.clientX + GAP + w > window.innerWidth - 16 ? e.clientX - GAP - w : e.clientX + GAP;
+    const y = Math.min(Math.max(e.clientY - h / 2, 16), window.innerHeight - h - 16);
+    return [x, y];
+  };
+
+  let x = 0, y = 0, tx = 0, ty = 0, raf = 0, shown = false;
+  const tick = () => {
+    x += (tx - x) * 0.14;
+    y += (ty - y) * 0.14;
+    float.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    const moving = Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5;
+    raf = shown && moving ? requestAnimationFrame(tick) : 0;
+  };
+  const follow = e => {
+    [tx, ty] = target(e);
+    if (reduceMotion) { x = tx; y = ty; }
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const hide = () => { shown = false; float.classList.remove('is-visible'); };
+
+  list.addEventListener('mousemove', e => { if (shown) follow(e); });
+  steps.forEach(step => {
+    step.addEventListener('mouseenter', e => {
+      if (!canHover.matches || !step.dataset.img) { hide(); return; }
+      img.src = step.dataset.img;
+      if (!shown) [x, y] = target(e); // 처음 나타날 때는 커서 자리에서 바로 시작
+      shown = true;
+      follow(e);
+      float.classList.add('is-visible');
+      if (!reduceMotion && img.animate) {
+        img.animate(
+          [{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
+    });
+    step.addEventListener('mouseleave', hide);
+  });
+  window.addEventListener('scroll', hide, { passive: true });
 }
 
 // --- Works Page ---
@@ -302,18 +356,19 @@ function initWorks(projects) {
 }
 
 // --- Project Detail Page ---
-function initProjectDetail(projects) {
+// preview 를 주면 주소의 id 대신 그 프로젝트를 그립니다(관리자 화면 미리보기).
+function initProjectDetail(projects, preview) {
   const detailPage = document.querySelector('.project-detail-page');
   if (!detailPage || !projects) return;
 
-  const projectId = new URLSearchParams(window.location.search).get('id');
-  const projectIndex = projects.findIndex(p => p.id === projectId);
-  if (!projectId || projectIndex === -1) {
+  const projectId = preview ? preview.id : new URLSearchParams(window.location.search).get('id');
+  const projectIndex = preview ? projects.indexOf(preview) : projects.findIndex(p => p.id === projectId);
+  if (!preview && (!projectId || projectIndex === -1)) {
     window.location.href = 'works.html';
     return;
   }
 
-  const project = projects[projectIndex];
+  const project = preview || projects[projectIndex];
   document.title = `${project.title} — YRD`;
 
   const heroImage = detailPage.querySelector('.detail-hero-image');
@@ -392,6 +447,25 @@ function initProjectDetail(projects) {
   };
   linkNav(detailPage.querySelector('.nav-prev'), projects[projectIndex - 1]);
   linkNav(detailPage.querySelector('.nav-next'), projects[projectIndex + 1]);
+}
+
+// --- 관리자 화면 미리보기 ---
+// 관리자 화면이 이 페이지를 틀 안에 띄우고, 저장하기 전의 프로젝트 내용을 보내 줍니다.
+// 아무나 내용을 바꿔 보여 주지 못하도록, 관리자 화면 주소에서 온 것만 받습니다.
+const PREVIEW_ORIGINS = ['https://yrd-portfolio-admin-two.vercel.app'];
+
+function initPreview() {
+  const asked = new URLSearchParams(window.location.search).has('preview');
+  if (!asked || window.parent === window) return false;
+  window.addEventListener('message', e => {
+    if (e.source !== window.parent) return;
+    if (e.origin !== window.location.origin && !PREVIEW_ORIGINS.includes(e.origin)) return;
+    if (e.data && e.data.type === 'yrd-preview' && e.data.project) {
+      initProjectDetail([e.data.project], e.data.project);
+    }
+  });
+  window.parent.postMessage({ type: 'yrd-preview-ready' }, '*');
+  return true;
 }
 
 // --- Contact Page ---
@@ -511,10 +585,12 @@ function initHistory(data, projects) {
 
 // --- Init ---
 document.addEventListener('DOMContentLoaded', async () => {
-  const [projects, contact] = await Promise.all([
+  const [allProjects, contact] = await Promise.all([
     loadJSON('data/projects.json'),
     loadJSON('data/contact.json'),
   ]);
+  // 관리자 화면에서 "숨김"으로 둔 프로젝트는 목록·상세·연혁 어디에도 내보내지 않습니다.
+  const projects = allProjects && allProjects.filter(p => !p.hidden);
 
   initFooter(contact);
 
@@ -531,7 +607,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (document.querySelector('.project-detail-page')) {
-    initProjectDetail(projects);
+    if (!initPreview()) initProjectDetail(projects);
   }
 
   if (document.querySelector('.contact-page')) {
