@@ -101,6 +101,7 @@ Vercel 관리자 화면 프로젝트 → Settings → Environment Variables에�
 - 미리보기는 관리자 화면이 공개 사이트의 `project-detail.html?preview=1`을 새 탭으로 열고 편집 중인 내용을 보내 주는 방식입니다. 공개 사이트는 `web/js/main.js`의 `PREVIEW_ORIGINS`에 적힌 관리자 주소에서 온 내용만 받습니다. 관리자 화면 주소가 바뀌면 이 값도 함께 바꿉니다.
 - 사진 경로는 `images/uploads/...` 같은 상대 경로로 저장합니다. 도메인이 바뀌어도 깨지지 않습니다.
 - 관리자 화면의 사진 미리보기는 `raw.githubusercontent.com`에서 불러옵니다. 저장소를 비공개로 바꾸면 미리보기 방식을 바꿔야 합니다.
+- 예전 주소 `kyeom-wade.github.io/yrd-portfolio`는 GitHub Pages가 `pages-redirect/`의 안내 페이지를 서빙해 새 주소로 넘깁니다. 도메인을 바꾸면 그 폴더의 두 HTML 파일에 적힌 주소도 함께 바꿉니다.
 - 사이트에서 직접 고칠 수 없는 문구(배너 위 "Spaces that stay", 문의하기 상자, 문의 페이지 안내 문구)는 `web/*.html`에 있습니다.
 
 ## 방문 통계
