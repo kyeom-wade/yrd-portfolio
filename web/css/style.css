@@ -931,7 +931,6 @@ body:not(.page-home) {
 }
 
 .gallery-text-block__body {
-  margin-top: 12px;
   font-size: var(--fs-body);
   color: var(--text-secondary);
   white-space: pre-line;
@@ -950,19 +949,23 @@ body:not(.page-home) {
   object-fit: cover;
 }
 
-/* 글 두 단: 제목은 왼쪽, 본문은 오른쪽 */
-.gallery-text-block--split {
+/* 글 두 단: 글 두 덩이가 나란히. 덩이마다 제목 아래 본문 */
+.gallery-text-block--cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
+  align-items: start;
 }
 
-.gallery-text-block--split .gallery-text-block__body {
-  margin-top: 0;
+.gallery-text-block--cols[data-ratio="1:2"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
-.gallery-text-block--split .gallery-text-block__body:first-child {
-  grid-column: 2;
+.gallery-text-block--cols[data-ratio="2:1"] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.gallery-text-block__heading + .gallery-text-block__body {
 }
 
 .detail-navigation {
@@ -1247,6 +1250,16 @@ a.tl-row:hover .tl-arrow {
   background: var(--border);
 }
 
+.footer-info a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-info a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .footer-copy {
   margin-top: 8px;
 }
@@ -1436,17 +1449,17 @@ a.tl-row:hover .tl-arrow {
   }
 
   .gallery-row,
-  .gallery-text-block--split {
+  .gallery-text-block--cols,
+  .gallery-text-block--cols[data-ratio] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-row {
     gap: 12px;
   }
 
   .gallery-row .gallery-image {
     aspect-ratio: auto;
-  }
-
-  .gallery-text-block--split .gallery-text-block__body:first-child {
-    grid-column: auto;
   }
 
   .detail-navigation {

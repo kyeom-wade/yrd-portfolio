@@ -41,18 +41,27 @@ async function api(path, { method = 'GET', body } = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/api/session') {
-    showLogin('로그인이 풀렸어요. 다시 로그인해 주세요.');
+    showLogin('로그인이 풀렸어요. 다시 로그인하면 하던 일을 이어서 할 수 있어요.', true);
   }
-  if (!res.ok) throw new Error(data.error || `요청에 실패했어요 (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(data.error || `요청에 실패했어요 (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
 
 // ── 로그인 ────────────────────────────────────
-function showLogin(message) {
+// keep 을 주면 하던 화면을 그대로 둔 채 로그인 창만 위에 덮습니다(작업 중에 로그인이 풀린 경우).
+let resumeAfterLogin = false;
+function showLogin(message, keep = false) {
+  resumeAfterLogin = keep && Boolean(state.files.projects);
   $('login-screen').style.display = 'flex';
-  $('app').style.display = 'none';
-  $('project-editor').classList.remove('open');
-  document.body.style.overflow = '';
+  if (!resumeAfterLogin) {
+    $('app').style.display = 'none';
+    $('project-editor').classList.remove('open');
+    document.body.style.overflow = '';
+  }
   const errEl = $('login-error');
   errEl.textContent = message || '';
   errEl.hidden = !message;
@@ -68,9 +77,16 @@ async function doLogin() {
   try {
     await api('/api/session', { method: 'POST', body: { password: input.value } });
     input.value = '';
-    await showApp();
+    if (resumeAfterLogin) {
+      // 고치던 내용은 화면에 그대로 있습니다. 다시 불러오지 않습니다.
+      resumeAfterLogin = false;
+      $('login-screen').style.display = 'none';
+      toast('다시 로그인했어요. 하던 저장을 한 번 더 눌러 주세요', 'success');
+    } else {
+      await showApp();
+    }
   } catch (e) {
-    showLogin(e.message);
+    showLogin(e.message, resumeAfterLogin);
   } finally {
     btn.disabled = false;
     btn.textContent = '로그인';
@@ -120,7 +136,8 @@ function openSite() {
 
 // ── 저장 ──────────────────────────────────────
 // 여러 파일과 새 이미지를 커밋 하나로 저장합니다. 성공하면 true.
-async function save(names, message) {
+// retry: 'first' 는 겹쳤을 때 'stale' 을 돌려주고, 'second' 는 다시 얹어 저장하는 중이라 성공 안내를 부른 쪽에 맡깁니다.
+async function save(names, message, retry = '') {
   const files = names.map(name => ({
     name, sha: state.files[name].sha, content: state.files[name].content,
   }));
@@ -135,13 +152,48 @@ async function save(names, message) {
     names.forEach(name => { state.files[name].sha = res.files[name]; });
     images.forEach(i => { state.pending.get(i.path).saved = true; });
     setSaveStatus('saved');
-    toast('저장했어요. 사이트에는 1분쯤 뒤에 보여요', 'success');
+    if (retry !== 'second') toast('저장했어요. 사이트에는 1분쯤 뒤에 보여요', 'success');
     return true;
   } catch (e) {
     setSaveStatus('');
+    if (e.status === 409 && retry === 'first') return 'stale';
     toast('저장하지 못했어요: ' + e.message, 'error');
     return false;
   }
+}
+
+// 다른 곳에서 먼저 저장했을 때: 최신 내용을 받아 와 그 위에 내 변경을 다시 얹어 한 번 더 저장합니다.
+// apply() 는 지금의 state.files 를 바탕으로 내 변경을 적용하고 저장할 파일 이름들을 돌려줍니다.
+// 저장할 것이 없으면 빈 배열을 돌려주고, 그때는 저장하지 않고 'none' 을 돌려줍니다.
+async function saveOnLatest(apply, message) {
+  let names = apply();
+  if (!names.length) return 'none';
+  let result = await save(names, message, 'first');
+  if (result !== 'stale') return result;
+  try {
+    await loadLatest(names);
+  } catch (e) {
+    toast('저장하지 못했어요: ' + e.message, 'error');
+    return false;
+  }
+  names = apply();
+  if (!names.length) return 'none';
+  result = await save(names, message, 'second');
+  if (result) toast('다른 곳의 수정 위에 내 변경을 얹어 저장했어요. 사이트에는 1분쯤 뒤에 보여요', 'success');
+  return result;
+}
+
+// 최신 내용을 받아 옵니다. 지금 저장하려는 파일과, 고치지 않은 화면의 파일만 바꿉니다.
+// 고치는 중인 다른 화면은 건드리지 않습니다(그쪽은 저장할 때 같은 방식으로 맞춰집니다).
+async function loadLatest(saving) {
+  const { files } = await api('/api/content');
+  const fresh = name => saving.includes(name) || !state.dirty.has(name === 'projects' ? 'projects' : 'contact');
+  Object.keys(files).filter(fresh).forEach(name => { state.files[name] = files[name]; });
+  if (fresh('projects') && !saving.includes('projects')) {
+    state.savedProjects = JSON.stringify(projects());
+    renderProjects();
+  }
+  if (!state.dirty.has('contact') && !saving.some(n => n !== 'projects')) { fillHome(); fillAbout(); fillContact(); clearDirty('contact'); }
 }
 
 // 머리줄에 마지막 저장 시각을 남겨, 방금 저장이 됐는지 다시 확인할 수 있게 합니다.
@@ -405,9 +457,20 @@ function slideCards(before) {
 async function saveProjectList() {
   const btn = $('projects-save-btn');
   btn.disabled = true;
-  const ok = await save(['projects'], `프로젝트 ${describeListChanges().join('·')} 변경`);
+  // 저장이 겹치면, 최신 목록에 내 순서와 공개 상태를 다시 입힙니다. 그 사이 새로 생긴 프로젝트는 맨 위에 둡니다.
+  const mine = projects();
+  const ok = await saveOnLatest(() => {
+    const latest = projects();
+    if (latest !== mine) {
+      const byId = new Map(latest.map(p => [p.id, p]));
+      const kept = mine.filter(p => byId.has(p.id)).map(p => withHidden(byId.get(p.id), Boolean(p.hidden)));
+      const mineIds = new Set(mine.map(p => p.id));
+      state.files.projects.content = [...latest.filter(p => !mineIds.has(p.id)), ...kept];
+    }
+    return ['projects'];
+  }, `프로젝트 ${describeListChanges().join('·')} 변경`);
   btn.disabled = false;
-  if (!ok) return;
+  if (!ok) { state.files.projects.content = mine; return; }
   state.savedProjects = JSON.stringify(projects());
   clearDirty('projects');
   renderProjects();
@@ -418,12 +481,17 @@ function revertProjects() {
 }
 
 // 프로젝트 내용을 바꾸고 바로 저장합니다(편집기 저장·삭제). 실패하면 화면을 원래대로 되돌립니다.
-async function commitProjects(next, message) {
+// change 는 목록을 받아 바뀐 목록을 돌려줍니다. 저장이 겹치면 최신 목록에 다시 적용합니다.
+async function commitProjects(change, message) {
   const before = projects();
-  state.files.projects.content = next;
-  const ok = await save(['projects'], message);
+  let base = before;
+  const ok = await saveOnLatest(() => {
+    if (projects() !== before) base = projects(); // 최신 내용을 새로 받아 온 경우
+    state.files.projects.content = change(base);
+    return ['projects'];
+  }, message);
   if (ok) {
-    state.savedProjects = JSON.stringify(next);
+    state.savedProjects = JSON.stringify(projects());
     clearDirty('projects');
   } else {
     state.files.projects.content = before;
@@ -578,7 +646,7 @@ function openEditor(index, p) {
   $('p-category').value = p.category || 'Commercial';
   document.querySelector(`[name="p-visibility"][value="${p.hidden ? 'hidden' : 'public'}"]`).checked = true;
   setImage('main', p.image);
-  setImage('thumb', p.thumbnail);
+  setImage('thumb', autoThumb(p) ? '' : p.thumbnail);
   renderGalleryList(p.gallery || []);
 
   const view = $('editor-view');
@@ -619,6 +687,10 @@ async function closeEditor(force = false) {
 const val = id => $(id).value.trim();
 const slug = text => text.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9가-힣-]/g, '');
 
+// 썸네일이 따로 고른 사진이 아니라 대표 이미지에서 자동으로 채워진 값인지
+const autoThumb = p => Boolean(p.thumbnail && p.image)
+  && (p.thumbnail === p.image || p.thumbnail === p.image.replace(/w=1920/, 'w=800'));
+
 function buildProjectFromForm(existing = {}) {
   const title = val('p-title');
   const image = val('p-image');
@@ -637,36 +709,46 @@ function buildProjectFromForm(existing = {}) {
     year: val('p-year'),
     category: $('p-category').value,
     image,
-    // 썸네일을 비워 두면 대표 이미지를 그대로 씁니다
-    thumbnail: val('p-thumbnail') || image.replace(/w=1920/, 'w=800'),
+    // 썸네일을 비워 두면 사이트가 대표 이미지를 대신 씁니다. 대표 이미지를 바꾸면 목록 사진도 따라 바뀝니다.
+    // (예전에 대표 이미지에서 자동으로 만들어 둔 값은, 대표 이미지가 그대로인 동안만 남겨 둡니다)
+    thumbnail: val('p-thumbnail') || (autoThumb(existing) && image === existing.image ? existing.thumbnail : ''),
     description: val('p-description'),
     specs,
     gallery: getGalleryItems(),
   }, hidden);
 }
 
+// 완공 연도: 2024 또는 2024.05
+const YEAR = /^\d{4}(\.(0?[1-9]|1[0-2]))?$/;
+
 async function saveProject() {
   const title = val('p-title');
   if (!title) { toast('제목을 입력해 주세요', 'error'); $('p-title').focus(); return; }
 
-  const indexVal = $('p-index').value;
-  const next = [...projects()];
-  if (indexVal === '') {
-    next.unshift(buildProjectFromForm());
-  } else {
-    const i = parseInt(indexVal, 10);
-    next[i] = buildProjectFromForm(next[i]);
+  const year = val('p-year');
+  if (year && !YEAR.test(year)) {
+    toast('완공 연도는 2024 또는 2024.05처럼 적어 주세요', 'error');
+    $('p-year').focus();
+    return;
   }
+
+  const indexVal = $('p-index').value;
+  const mine = buildProjectFromForm(indexVal === '' ? {} : projects()[parseInt(indexVal, 10)]);
+  // 자리(번호)가 아니라 id 로 찾아 바꿉니다. 그 사이 목록이 달라졌어도 같은 프로젝트를 고칩니다.
+  const change = list => (list.some(p => p.id === mine.id)
+    ? list.map(p => (p.id === mine.id ? mine : p))
+    : [mine, ...list]);
 
   const btn = $('project-save-btn');
   btn.disabled = true;
-  const ok = await commitProjects(next, indexVal === '' ? `새 프로젝트 추가: ${title}` : `프로젝트 수정: ${title}`);
+  const ok = await commitProjects(change, indexVal === '' ? `새 프로젝트 추가: ${title}` : `프로젝트 수정: ${title}`);
   btn.disabled = false;
   if (ok) closeEditor(true); // 실패하면 편집기를 그대로 두어 입력한 내용을 잃지 않게 합니다
 }
 
 async function confirmDeleteProject() {
   const i = parseInt($('p-index').value, 10);
+  const id = projects()[i]?.id;
   const name = projects()[i]?.title || '이 프로젝트';
   if (!await ask({
     title: '프로젝트를 삭제할까요?',
@@ -675,7 +757,7 @@ async function confirmDeleteProject() {
     danger: true,
   })) return;
   closeEditor(true);
-  commitProjects(projects().filter((_, idx) => idx !== i), `프로젝트 삭제: ${name}`);
+  commitProjects(list => list.filter(p => p.id !== id), `프로젝트 삭제: ${name}`);
 }
 
 // ── 이미지 올리기 ─────────────────────────────
@@ -774,7 +856,7 @@ function renderGalleryList(items) {
   $('gallery-list').innerHTML = '';
   items.forEach(item => {
     if (typeof item === 'string') addGalleryItem(item);
-    else if (item.type === 'text') addTextBlock(item.heading, item.body, null, item.layout);
+    else if (item.type === 'text') addTextBlock(item.heading, item.body, null, item.layout, item);
     else addGalleryItem(item.url || '', null, item.layout, item.url2 || '');
   });
 }
@@ -797,7 +879,7 @@ const blockControls = `
 // 블록 하나가 상세 페이지의 한 줄입니다. 블록마다 배치를 고르고, 값은 저장되는 layout 그대로입니다(빈 값이 기본인 한 단).
 const LAYOUTS = {
   image: [['', '한 단'], ['pair', '두 단']],
-  text:  [['', '한 단'], ['split', '두 단']],
+  text:  [['', '한 단'], ['cols', '두 단']],
 };
 // 배치마다 권장 사진 크기와 놓이는 방식. 사이트의 갤러리 폭(최대 760px, 두 단은 한 칸 368px)의 두 배를 기준으로 잡았습니다.
 const LAYOUT_HINTS = {
@@ -807,9 +889,20 @@ const LAYOUT_HINTS = {
   },
   text: {
     '':    '',
-    split: '제목은 왼쪽, 본문은 오른쪽에 놓여요',
+    cols: '1단과 2단이 한 줄에 나란히 놓여요. 비율은 사이트에서 두 단의 너비예요',
   },
 };
+// 글 두 단의 컬럼 너비 비율. 빈 값이 기본(같은 너비)입니다.
+const RATIOS = [['', '1 : 1'], ['1:2', '1 : 2'], ['2:1', '2 : 1']]; // 1단 : 2단. 편집 화면의 칸 너비는 바뀌지 않고 사이트에만 적용됩니다
+const ratioPick = current => `
+        <span class="layout-pick ratio-pick" role="group" aria-label="컬럼 비율"><span class="pick-label">비율</span>${RATIOS.map(([value, label]) =>
+          `<button type="button" data-ratio="${value}" aria-pressed="${value === current}" onclick="setBlockRatio(this)">${label}</button>`).join('')}</span>`;
+function setBlockRatio(btn) {
+  btn.closest('.gallery-item').dataset.ratio = btn.dataset.ratio;
+  btn.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  markEditorDirty();
+}
+
 const knownLayout = (kind, layout) => (LAYOUTS[kind].some(([v]) => v === layout) ? layout : '');
 const layoutPick = (kind, current) => `
         <span class="layout-pick" role="group" aria-label="배치">${LAYOUTS[kind].map(([value, label]) =>
@@ -879,18 +972,29 @@ async function handleSlotFile(e) {
   slot.classList.remove('is-loading');
 }
 
-function addTextBlock(heading = '', body = '', before = null, layout = '') {
+// 글 한 덩이는 제목 아래 본문입니다. 둘째 덩이는 두 단일 때만 보입니다.
+const textCol = (n, heading, body) => `
+          <div class="text-col" data-col="${n}">
+            <span class="col-label">${n}단</span>
+            <input type="text" class="gallery-text-heading" value="${escHtml(heading)}" placeholder="글 제목 (없어도 돼요)" aria-label="${n === 1 ? '' : '둘째 '}글 제목">
+            <textarea class="gallery-text-body" placeholder="본문" aria-label="${n === 1 ? '' : '둘째 '}글 본문" rows="3">${escHtml(body)}</textarea>
+          </div>`;
+
+function addTextBlock(heading = '', body = '', before = null, layout = '', more = {}) {
   layout = knownLayout('text', layout);
+  const ratio = RATIOS.some(([v]) => v === more.ratio) ? more.ratio : '';
   const div = document.createElement('div');
   div.className = 'gallery-item gallery-item--text';
   div.dataset.layout = layout;
+  div.dataset.ratio = ratio;
   div.innerHTML = `${blockInserter}
     <div class="block">
       ${blockSide}
       <div class="block-body">
         <span class="block-kind">글</span>
-        <input type="text" class="gallery-text-heading" value="${escHtml(heading)}" placeholder="글 제목 (없어도 돼요)" aria-label="글 제목">
-        <textarea class="gallery-text-body" placeholder="본문" aria-label="글 본문" rows="3">${escHtml(body)}</textarea>${layoutPick('text', layout)}
+        <div class="text-cols">${textCol(1, heading, body)}${textCol(2, more.heading2 || '', more.body2 || '')}
+        </div>
+        <div class="block-picks">${layoutPick('text', layout)}${ratioPick(ratio)}</div>
       </div>
       ${blockControls}
     </div>`;
@@ -961,9 +1065,16 @@ function getGalleryItems() {
     // 기본 배치(한 단)는 적지 않아서, 예전에 저장한 데이터와 모양이 같습니다.
     const layout = item.dataset.layout ? { layout: item.dataset.layout } : {};
     if (item.classList.contains('gallery-item--text')) {
-      const heading = item.querySelector('.gallery-text-heading').value.trim();
-      const body    = item.querySelector('.gallery-text-body').value.trim();
-      return heading || body ? { type: 'text', heading, body, ...layout } : null;
+      // 두 단은 글 두 덩이. 한 덩이만 썼으면 한 단으로 저장해서 반쪽만 비어 보이지 않게 합니다.
+      const cols = [...item.querySelectorAll('.text-col')].map(col => ({
+        heading: col.querySelector('.gallery-text-heading').value.trim(),
+        body:    col.querySelector('.gallery-text-body').value.trim(),
+      })).filter(c => c.heading || c.body);
+      const [a, b] = item.dataset.layout === 'cols' ? cols : cols.slice(0, 1);
+      if (!a) return null;
+      if (!b) return { type: 'text', heading: a.heading, body: a.body };
+      const ratio = item.dataset.ratio ? { ratio: item.dataset.ratio } : {};
+      return { type: 'text', heading: a.heading, body: a.body, heading2: b.heading, body2: b.body, layout: 'cols', ...ratio };
     }
     // 두 단은 사진 2장. 한 장만 넣었으면 한 단으로 저장해서 반쪽만 비어 보이지 않게 합니다.
     const [a, b] = [...item.querySelectorAll('.gallery-url')].map(i => i.value.trim());
@@ -1074,7 +1185,7 @@ function queuePreview() {
 $('project-editor').addEventListener('input', queuePreview);
 $('project-editor').addEventListener('change', queuePreview);
 new MutationObserver(queuePreview).observe($('project-editor'), {
-  childList: true, subtree: true, attributes: true, attributeFilter: ['data-layout', 'src'],
+  childList: true, subtree: true, attributes: true, attributeFilter: ['data-layout', 'data-ratio', 'src'],
 });
 
 // ── 확인 창 ───────────────────────────────────
@@ -1192,23 +1303,51 @@ function refreshMapLink() {
 async function saveCompany() {
   const image = val('kv-image');
   if (!image) { toast('메인배너 이미지를 넣어 주세요', 'error'); return; }
-  // 메인배너는 보여 주는 항목의 이미지만 바꾸고, 나머지 항목은 그대로 둡니다.
-  const kv = [...kvItems()];
-  const shown = kvShownIndex(kv);
-  kv[shown] = { ...kv[shown], image };
+  const email = val('c-email');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    toast('이메일 주소를 다시 확인해 주세요', 'error');
+    $('c-email').focus();
+    return;
+  }
+  // 반만 쓴 항목은 저장할 때 빠지므로, 말없이 사라지지 않게 먼저 알려 줍니다.
+  const half = halfFilled('#home-faq', ['title', 'body'], '자주 묻는 질문은 질문과 답을 모두 적어 주세요')
+    || halfFilled('#a-history', ['title'], '연혁 항목에 제목을 적어 주세요');
+  if (half) return;
 
-  const next = {
-    kv,
-    home: { ...state.files.home.content, projectsBody: val('home-lead'), faq: getFaqItems() },
-    about: { ...state.files.about.content, historyTitle: val('a-historyTitle'), history: getAboutItems('history') },
-    contact: Object.fromEntries(CONTACT_FIELDS.map(f => [f, val(`c-${f}`)])),
-  };
-  const changed = Object.keys(next).filter(name => JSON.stringify(next[name]) !== JSON.stringify(state.files[name].content));
-  if (!changed.length) { clearDirty('contact'); toast('바뀐 내용이 없어요'); return; }
-  const before = Object.fromEntries(changed.map(name => [name, state.files[name].content]));
-  changed.forEach(name => { state.files[name].content = next[name]; });
-  if (await save(changed, '회사 정보 수정')) clearDirty('contact');
-  else changed.forEach(name => { state.files[name].content = before[name]; }); // 실패하면 다시 저장할 수 있게 되돌립니다
+  const before = {};
+  const ok = await saveOnLatest(() => {
+    // 메인배너는 보여 주는 항목의 이미지만 바꾸고, 나머지 항목은 그대로 둡니다.
+    const kv = [...kvItems()];
+    const shown = kvShownIndex(kv);
+    kv[shown] = { ...kv[shown], image };
+    const next = {
+      kv,
+      home: { ...state.files.home.content, projectsBody: val('home-lead'), faq: getFaqItems() },
+      about: { ...state.files.about.content, historyTitle: val('a-historyTitle'), history: getAboutItems('history') },
+      contact: Object.fromEntries(CONTACT_FIELDS.map(f => [f, val(`c-${f}`)])),
+    };
+    const changed = Object.keys(next).filter(name => JSON.stringify(next[name]) !== JSON.stringify(state.files[name].content));
+    changed.forEach(name => { before[name] = state.files[name].content; state.files[name].content = next[name]; });
+    return changed;
+  }, '회사 정보 수정');
+  if (ok === 'none') { clearDirty('contact'); toast('바뀐 내용이 없어요'); return; }
+  if (ok) clearDirty('contact');
+  else Object.keys(before).forEach(name => { state.files[name].content = before[name]; }); // 실패하면 다시 저장할 수 있게 되돌립니다
+}
+
+// 무언가 적었는데 꼭 필요한 칸이 빈 항목을 찾아 그 칸으로 데려갑니다. 찾으면 true.
+function halfFilled(list, required, message) {
+  for (const item of document.querySelectorAll(`${list} .item`)) {
+    const fields = [...item.querySelectorAll('[data-field]')];
+    if (!fields.some(f => f.value.trim())) continue; // 통째로 빈 항목은 그냥 뺍니다
+    const empty = fields.find(f => required.includes(f.dataset.field) && !f.value.trim());
+    if (!empty) continue;
+    toast(message, 'error');
+    empty.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    empty.focus({ preventScroll: true });
+    return true;
+  }
+  return false;
 }
 
 // ── 회사 소개 ─────────────────────────────────

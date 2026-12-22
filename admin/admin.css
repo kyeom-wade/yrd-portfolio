@@ -168,6 +168,7 @@ textarea {
 input:focus, select:focus, textarea:focus {
   border-color: var(--text);
 }
+textarea:focus-visible { outline: none; }
 ::placeholder { color: var(--text-3); opacity: 0.7; }
 
 .field-row {
@@ -182,6 +183,12 @@ input:focus, select:focus, textarea:focus {
 
 /* ── 로그인 ── */
 #login-screen {
+  /* 작업 중에 로그인이 풀리면 하던 화면 위에 그대로 덮입니다 */
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: var(--bg);
+  overflow-y: auto;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -1161,3 +1168,45 @@ a.btn { color: var(--text); text-decoration: none; }
 .layout-pick button:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
 .layout-hint { font-size: 12px; line-height: 1.5; color: var(--text-3); }
 .layout-hint:empty { display: none; }
+
+/* 글 블록: 한 덩이는 제목 아래 본문. 두 단이면 1단과 2단이 같은 너비로 나란히(비율은 사이트에서만 적용) */
+.text-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; }
+.text-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gallery-item--text:not([data-layout="cols"]) .text-col[data-col="2"],
+.gallery-item--text:not([data-layout="cols"]) .ratio-pick { display: none; }
+.gallery-item--text[data-layout="cols"] .text-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.col-label { font-size: 12px; line-height: 16px; color: var(--text-3); }
+.gallery-item--text:not([data-layout="cols"]) .col-label { display: none; }
+.block-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.pick-label { padding: 0 4px 0 0; font-size: 13px; line-height: 28px; color: var(--text-3); }
+@media (max-width: 640px) {
+  .gallery-item--text[data-layout="cols"] .text-cols { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* 글 본문 칸: 높이를 정해 두고, 넘치는 글은 칸 안에서 스크롤합니다 */
+.gallery-text-body {
+  height: 144px;
+  line-height: 1.6;
+  resize: none;
+  overflow-y: auto;
+}
+/* 선택 줄: 배치와 비율을 한 줄에 두고 설명은 그 아래로 */
+.block-picks { margin-left: -8px; }
+.block-picks .ratio-pick { order: 1; }
+.block-picks .layout-hint { order: 2; flex-basis: 100%; padding-left: 8px; }
+.pick-label { padding: 0 4px 0 8px; }
+
+/* 스크롤바: 가늘고 둥글게, 길은 보이지 않게 */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+@supports selector(::-webkit-scrollbar) {
+  * { scrollbar-width: auto; scrollbar-color: auto; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background: var(--line-strong);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--text-3); }
+}

@@ -410,7 +410,7 @@ function initProjectDetail(projects, preview) {
   const galleryContainer = detailPage.querySelector('.gallery-container');
   if (galleryContainer && project.gallery) {
     galleryContainer.innerHTML = '';
-    // 블록 하나가 한 줄입니다. layout: (없음) 한 단 · 사진 "pair" 두 장을 나란히 · 글 "split" 제목과 본문을 좌우로
+    // 블록 하나가 한 줄입니다. layout: (없음) 한 단 · 사진 "pair" 두 장을 나란히 · 글 "cols" 글 두 덩이를 나란히(ratio 로 너비 비율)
     const image = (url) => {
       const img = document.createElement('img');
       img.className = 'gallery-image';
@@ -429,21 +429,31 @@ function initProjectDetail(projects, preview) {
         return row;
       }
       if (item.type !== 'text') return null;
+      const cols = [[item.heading, item.body]];
+      if (item.layout === 'cols') cols.push([item.heading2, item.body2]);
       const block = document.createElement('div');
       block.className = 'gallery-text-block';
-      if (item.layout === 'split') block.classList.add('gallery-text-block--split');
-      if (item.heading) {
-        const h = document.createElement('p');
-        h.className = 'gallery-text-block__heading';
-        h.textContent = item.heading;
-        block.appendChild(h);
+      if (cols.length === 2) {
+        block.classList.add('gallery-text-block--cols');
+        if (item.ratio === '1:2' || item.ratio === '2:1') block.dataset.ratio = item.ratio;
       }
-      if (item.body) {
-        const p = document.createElement('p');
-        p.className = 'gallery-text-block__body';
-        p.textContent = item.body;
-        block.appendChild(p);
-      }
+      cols.forEach(([heading, body]) => {
+        const col = document.createElement('div');
+        col.className = 'gallery-text-block__col';
+        if (heading) {
+          const h = document.createElement('p');
+          h.className = 'gallery-text-block__heading';
+          h.textContent = heading;
+          col.appendChild(h);
+        }
+        if (body) {
+          const p = document.createElement('p');
+          p.className = 'gallery-text-block__body';
+          p.textContent = body;
+          col.appendChild(p);
+        }
+        block.appendChild(col);
+      });
       return block;
     };
     project.gallery.forEach((item) => {
@@ -508,9 +518,15 @@ function initFooter(contact) {
   document.querySelectorAll('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
   const info = document.querySelector('[data-footer-info]');
   if (!info || !contact) return;
+  // 인스타그램은 계정으로 바로 갈 수 있게 링크로 넣습니다
+  const handle = (contact.instagram || '').trim().replace(/^@/, '');
+  const instagram = handle
+    && `<a href="https://instagram.com/${encodeURIComponent(handle)}" target="_blank" rel="noopener">@${esc(handle)}</a>`;
   info.innerHTML = [contact.address, contact.phone, contact.email]
+    .map(v => v && esc(v).replace(/\n/g, ' '))
+    .concat(instagram)
     .filter(Boolean)
-    .map(v => `<span>${esc(v).replace(/\n/g, ' ')}</span>`)
+    .map(v => `<span>${v}</span>`)
     .join('');
 }
 

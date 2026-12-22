@@ -338,7 +338,7 @@
               </div>
               <div class="prop">
                 <label for="p-year">완공 연도</label>
-                <input type="text" id="p-year" inputmode="numeric" placeholder="2024">
+                <input type="text" id="p-year" inputmode="decimal" placeholder="2024 또는 2024.05">
               </div>
               <div class="prop">
                 <label for="p-location">위치</label>
@@ -405,9 +405,9 @@
             <div id="gallery-list" class="gallery-list"></div>
             <div class="drop-zone drop-zone--strip" id="gallery-drop-zone"
                  ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'gallery')">
-              <input type="file" accept="image/*" multiple aria-label="갤러리 사진 올리기" onclick="galleryInsertBefore = null" onchange="handleFileSelect(event, 'gallery')">
+              <input type="file" accept="image/*" multiple aria-label="갤러리 맨 아래에 사진 추가하기" onclick="galleryInsertBefore = null" onchange="handleFileSelect(event, 'gallery')">
               <svg class="icon"><use href="#i-image"/></svg>
-              <span><strong>맨 아래에 사진 올리기</strong> · 눌러서 고르거나 여기에 끌어다 놓으세요</span>
+              <span><strong>맨 아래에 사진 추가하기</strong> · 눌러서 고르거나 여기에 끌어다 놓으세요</span>
             </div>
             <input type="file" id="gallery-insert-file" accept="image/*" multiple hidden onchange="handleFileSelect(event, 'gallery')">
             <input type="file" id="gallery-slot-file" accept="image/*" hidden onchange="handleSlotFile(event)">
