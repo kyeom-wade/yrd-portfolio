@@ -410,31 +410,46 @@ function initProjectDetail(projects, preview) {
   const galleryContainer = detailPage.querySelector('.gallery-container');
   if (galleryContainer && project.gallery) {
     galleryContainer.innerHTML = '';
-    project.gallery.forEach((item) => {
+    // 블록 하나를 그립니다. layout: (없음) 한 단 · "half" 두 단 중 한 칸 · "split" 글의 제목과 본문을 좌우로
+    const build = (item) => {
       if (typeof item === 'string' || item.type === 'image') {
         const img = document.createElement('img');
         img.className = 'gallery-image';
         img.src = typeof item === 'string' ? item : item.url;
         img.alt = project.title;
         img.loading = 'lazy';
-        galleryContainer.appendChild(img);
-      } else if (item.type === 'text') {
-        const block = document.createElement('div');
-        block.className = 'gallery-text-block';
-        if (item.heading) {
-          const h = document.createElement('p');
-          h.className = 'gallery-text-block__heading';
-          h.textContent = item.heading;
-          block.appendChild(h);
-        }
-        if (item.body) {
-          const p = document.createElement('p');
-          p.className = 'gallery-text-block__body';
-          p.textContent = item.body;
-          block.appendChild(p);
-        }
-        galleryContainer.appendChild(block);
+        return img;
       }
+      if (item.type !== 'text') return null;
+      const block = document.createElement('div');
+      block.className = 'gallery-text-block';
+      if (item.layout === 'split') block.classList.add('gallery-text-block--split');
+      if (item.heading) {
+        const h = document.createElement('p');
+        h.className = 'gallery-text-block__heading';
+        h.textContent = item.heading;
+        block.appendChild(h);
+      }
+      if (item.body) {
+        const p = document.createElement('p');
+        p.className = 'gallery-text-block__body';
+        p.textContent = item.body;
+        block.appendChild(p);
+      }
+      return block;
+    };
+    // 이어지는 "두 단" 블록은 둘씩 한 줄에 나란히 놓습니다.
+    let row = null;
+    project.gallery.forEach((item) => {
+      const el = build(item);
+      if (!el) return;
+      if (item.layout !== 'half') { row = null; galleryContainer.appendChild(el); return; }
+      if (!row || row.children.length === 2) {
+        row = document.createElement('div');
+        row.className = 'gallery-row';
+        galleryContainer.appendChild(row);
+      }
+      row.appendChild(el);
     });
   }
 

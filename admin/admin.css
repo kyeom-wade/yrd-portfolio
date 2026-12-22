@@ -1170,3 +1170,12 @@ a.btn { color: var(--text); text-decoration: none; }
   .chart-bars { height: 160px; gap: 1px; }
   .chart::after { top: 72px; }
 }
+
+/* ── 갤러리 블록의 배치 고르기 ── */
+.layout-pick { display: inline-flex; gap: 2px; }
+.layout-pick button { height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-control); background: none; font-size: 13px; font-weight: 500; color: var(--text-3); cursor: pointer; transition: background-color 140ms var(--ease), color 140ms var(--ease); }
+.layout-pick button:hover { background: var(--raised); color: var(--text); }
+.layout-pick button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.layout-pick button:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
+.layout-hint { font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.layout-hint:empty { display: none; }

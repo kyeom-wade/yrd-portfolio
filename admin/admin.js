@@ -774,8 +774,8 @@ function renderGalleryList(items) {
   $('gallery-list').innerHTML = '';
   items.forEach(item => {
     if (typeof item === 'string') addGalleryItem(item);
-    else if (item.type === 'text') addTextBlock(item.heading, item.body);
-    else addGalleryItem(item.url || '');
+    else if (item.type === 'text') addTextBlock(item.heading, item.body, null, item.layout);
+    else addGalleryItem(item.url || '', null, item.layout);
   });
 }
 
@@ -794,6 +794,37 @@ const blockControls = `
         ${blockButton('x', '빼기', 'removeGalleryItem(this)')}
       </span>`;
 
+// 블록마다 고르는 배치. 값은 저장되는 layout 그대로이고, 빈 값이 기본(한 단)입니다.
+const LAYOUTS = {
+  image: [['', '한 단'], ['half', '두 단']],
+  text:  [['', '한 단'], ['split', '두 단'], ['half', '사진 옆']],
+};
+// 배치마다 권장 사진 크기와 놓이는 방식. 사이트의 갤러리 폭(최대 760px, 두 단은 한 칸 368px)의 두 배를 기준으로 잡았습니다.
+const LAYOUT_HINTS = {
+  image: {
+    '':   '권장 1600×1067 (가로 3:2). 세로 길이는 자유예요',
+    half: '권장 1080×1350 (세로 4:5). 다른 비율은 가운데 기준으로 잘려요. 바로 다음 두 단 블록과 나란히 놓여요',
+  },
+  text: {
+    '':    '',
+    split: '제목은 왼쪽, 본문은 오른쪽에 놓여요',
+    half:  '바로 앞이나 뒤의 두 단 사진과 나란히 놓여요',
+  },
+};
+const knownLayout = (kind, layout) => (LAYOUTS[kind].some(([v]) => v === layout) ? layout : '');
+const layoutPick = (kind, current) => `
+        <span class="layout-pick" role="group" aria-label="배치">${LAYOUTS[kind].map(([value, label]) =>
+          `<button type="button" data-layout="${value}" aria-pressed="${value === current}" onclick="setBlockLayout(this, '${kind}')">${label}</button>`).join('')}</span>
+        <span class="layout-hint">${LAYOUT_HINTS[kind][current]}</span>`;
+
+function setBlockLayout(btn, kind) {
+  const item = btn.closest('.gallery-item');
+  item.dataset.layout = btn.dataset.layout;
+  item.querySelector('.layout-hint').textContent = LAYOUT_HINTS[kind][btn.dataset.layout];
+  btn.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  markEditorDirty();
+}
+
 // before 를 주면 그 블록 앞에, 없으면 맨 끝에 넣습니다.
 function placeBlock(div, before) {
   attachGalleryDrag(div);
@@ -801,15 +832,17 @@ function placeBlock(div, before) {
 }
 
 // 사진은 파일로만 넣습니다. 주소는 저장할 때 쓰려고 블록 안에 보이지 않게 들고 있습니다.
-function addGalleryItem(url, before = null) {
+function addGalleryItem(url, before = null, layout = '') {
+  layout = knownLayout('image', layout);
   const div = document.createElement('div');
   div.className = 'gallery-item';
+  div.dataset.layout = layout;
   div.innerHTML = `${blockInserter}
     <div class="block">
       ${blockSide}
       <span class="block-image"><img src="${escHtml(imgSrc(url))}" alt="" onerror="this.removeAttribute('src')"></span>
       <div class="block-body">
-        <span class="block-kind">사진</span>
+        <span class="block-kind">사진</span>${layoutPick('image', layout)}
         <input type="hidden" class="gallery-url" value="${escHtml(url)}">
       </div>
       ${blockControls}
@@ -817,16 +850,18 @@ function addGalleryItem(url, before = null) {
   placeBlock(div, before);
 }
 
-function addTextBlock(heading = '', body = '', before = null) {
+function addTextBlock(heading = '', body = '', before = null, layout = '') {
+  layout = knownLayout('text', layout);
   const div = document.createElement('div');
   div.className = 'gallery-item gallery-item--text';
+  div.dataset.layout = layout;
   div.innerHTML = `${blockInserter}
     <div class="block">
       ${blockSide}
       <div class="block-body">
         <span class="block-kind">글</span>
         <input type="text" class="gallery-text-heading" value="${escHtml(heading)}" placeholder="글 제목 (없어도 돼요)" aria-label="글 제목">
-        <textarea class="gallery-text-body" placeholder="본문" aria-label="글 본문" rows="3">${escHtml(body)}</textarea>
+        <textarea class="gallery-text-body" placeholder="본문" aria-label="글 본문" rows="3">${escHtml(body)}</textarea>${layoutPick('text', layout)}
       </div>
       ${blockControls}
     </div>`;
@@ -894,13 +929,15 @@ function attachGalleryDrag(div) {
 
 function getGalleryItems() {
   return [...document.querySelectorAll('#gallery-list .gallery-item')].map(item => {
+    // 기본 배치(한 단)는 적지 않아서, 예전에 저장한 데이터와 모양이 같습니다.
+    const layout = item.dataset.layout ? { layout: item.dataset.layout } : {};
     if (item.classList.contains('gallery-item--text')) {
       const heading = item.querySelector('.gallery-text-heading').value.trim();
       const body    = item.querySelector('.gallery-text-body').value.trim();
-      return heading || body ? { type: 'text', heading, body } : null;
+      return heading || body ? { type: 'text', heading, body, ...layout } : null;
     }
     const url = item.querySelector('.gallery-url').value.trim();
-    return url ? { type: 'image', url } : null;
+    return url ? { type: 'image', url, ...layout } : null;
   }).filter(Boolean);
 }
 
