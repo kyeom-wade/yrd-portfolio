@@ -126,7 +126,10 @@ function initHero(items) {
 }
 
 // --- Home ---
-function initHome(home, about) {
+// 홈에 보여 줄 프로젝트 수. 나머지는 "전체 보기"로 갑니다.
+const HOME_PROJECTS = 6;
+
+function initHome(home, projects) {
   const lead = document.querySelector('[data-home-lead]');
   if (lead && home && home.projectsBody) {
     // Split into words so each one can fill in as the visitor scrolls
@@ -136,16 +139,12 @@ function initHome(home, about) {
       .join('<br>');
   }
 
-  // "How we work" story — reuses the principles from the About page
-  const steps = ((about && about.principles) || []).filter(p => p.title || p.body);
+  // 프로젝트를 연도별로 보여 줍니다(회사 소개의 연혁과 같은 구조). 줄을 누르면 상세 페이지로 갑니다.
+  // 넓은 화면에서는 줄에 마우스를 올리면 그 프로젝트의 사진이 커서를 따라옵니다.
+  const list = (projects || []).filter(p => p.year).slice(0, HOME_PROJECTS);
   const story = document.getElementById('story');
-  if (story && steps.length) {
-    story.querySelector('.story-steps').innerHTML = steps.map((p, i) => `
-      <li class="story-step" data-img="${esc(p.image || '')}">
-        ${p.image ? `<div class="story-step-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
-        <h3 class="story-title">${esc(p.title)}</h3>
-        <p class="story-text">${esc(p.body)}</p>
-      </li>`).join('');
+  if (story && list.length) {
+    story.querySelector('.timeline').innerHTML = timelineHTML(list.map(projectEntry));
     story.hidden = false;
     initStoryHover(story);
   }
@@ -259,18 +258,18 @@ function initHomeScroll() {
   update();
 }
 
-// --- Home: hover reveal ("우리가 일하는 방식") ---
+// --- Home: hover reveal (프로젝트 목록) ---
 // 줄에 마우스를 올리면 그 줄의 사진이 나타나 커서를 조금 늦게 따라옵니다.
 // 마우스가 없는 기기에서는 켜지 않고, 사진을 줄마다 그대로 보여 줍니다.
 function initStoryHover(story) {
   const float = story.querySelector('.story-float');
-  const list = story.querySelector('.story-steps');
+  const list = story.querySelector('.timeline');
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 769px)');
   if (!float || !list || !canHover.matches) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const img = float.querySelector('img');
-  const steps = [...list.querySelectorAll('.story-step')];
+  const steps = [...list.querySelectorAll('.tl-row')];
   steps.forEach(step => { if (step.dataset.img) new Image().src = step.dataset.img; }); // 미리 받아 둡니다
   story.classList.add('has-hover-reveal');
 
@@ -298,14 +297,32 @@ function initStoryHover(story) {
   };
   const hide = () => { shown = false; float.classList.remove('is-visible'); };
 
-  list.addEventListener('mousemove', e => { if (shown) follow(e); });
-  steps.forEach(step => {
-    step.addEventListener('mouseenter', e => {
-      if (!canHover.matches || !step.dataset.img) { hide(); return; }
+  // 줄 전체(왼쪽 연도 칸 포함)에서 걸리도록, 커서의 높이로 어느 줄인지 찾습니다.
+  let active = null;
+  const rowAt = clientY => steps.find(step => {
+    const r = step.parentElement.getBoundingClientRect(); // li: 줄 사이 선까지 포함
+    return clientY >= r.top && clientY < r.bottom;
+  }) || null;
+  const setActive = step => {
+    if (step === active) return false;
+    active?.classList.remove('is-active');
+    active?.closest('.tl-group').classList.remove('has-active');
+    active = step;
+    step?.classList.add('is-active');
+    step?.closest('.tl-group').classList.add('has-active');
+    list.classList.toggle('is-hovering', Boolean(step));
+    return true;
+  };
+
+  list.addEventListener('mousemove', e => {
+    if (!canHover.matches) return;
+    const step = rowAt(e.clientY);
+    const changed = setActive(step);
+    if (!step || !step.dataset.img) { hide(); return; }
+    if (changed) {
       img.src = step.dataset.img;
       if (!shown) [x, y] = target(e); // 처음 나타날 때는 커서 자리에서 바로 시작
       shown = true;
-      follow(e);
       float.classList.add('is-visible');
       if (!reduceMotion && img.animate) {
         img.animate(
@@ -313,10 +330,15 @@ function initStoryHover(story) {
           { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
         );
       }
-    });
-    step.addEventListener('mouseleave', hide);
+    }
+    follow(e);
   });
-  window.addEventListener('scroll', hide, { passive: true });
+  list.addEventListener('mouseleave', () => { setActive(null); hide(); });
+  // 연도 칸을 눌러도 그 줄의 프로젝트로 갑니다
+  list.addEventListener('click', e => {
+    if (!e.target.closest('a') && active?.href) window.location.href = active.href;
+  });
+  window.addEventListener('scroll', () => { setActive(null); hide(); }, { passive: true });
 }
 
 // --- Works Page ---
@@ -570,36 +592,26 @@ function initAbout(data, projects) {
   initHistory(data, projects);
 }
 
-// --- About: History timeline ---
-function initHistory(data, projects) {
-  const section = document.querySelector('[data-about-section="history"]');
-  if (!section) return;
+// --- 연도별 목록 (회사 소개의 연혁, 홈의 프로젝트) ---
+// entries: { year, title, body, image, href }. 연도는 최신부터, 같은 해 안에서는 받은 순서대로 놓습니다.
+const yearOf = v => String(v || '').slice(0, 4);
+const projectEntry = p => ({
+  year: yearOf(p.year),
+  title: p.title,
+  body: [p.location, p.category].filter(Boolean).join(' · '),
+  image: p.thumbnail || p.image,
+  href: detailUrl(p),
+});
 
-  const yearOf = v => String(v || '').slice(0, 4);
-  // Custom milestones from the CMS + completed projects
-  const entries = [
-    ...(data.history || []).filter(h => h.year && h.title).map(h => ({
-      year: yearOf(h.year), title: h.title, body: h.body || '', image: h.image || '',
-    })),
-    ...projects.filter(p => p.year).map(p => ({
-      year: yearOf(p.year),
-      title: p.title,
-      body: [p.location, p.category].filter(Boolean).join(' · '),
-      image: p.thumbnail || p.image,
-      href: detailUrl(p),
-    })),
-  ];
-  if (!entries.length) return;
-
+function timelineHTML(entries) {
   const years = [...new Set(entries.map(e => e.year))].sort((a, b) => b - a);
-
-  section.querySelector('.timeline').innerHTML = years.map(year => {
+  return years.map(year => {
     const rows = entries.filter(e => e.year === year).map(e => {
       const tag = e.href ? 'a' : 'div';
       const href = e.href ? ` href="${e.href}"` : '';
       return `
         <li>
-          <${tag} class="tl-row"${href}>
+          <${tag} class="tl-row"${href} data-img="${esc(e.image || '')}">
             <span class="tl-thumb">${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : ''}</span>
             <span class="tl-title">${esc(e.title)}</span>
             <span class="tl-meta">${esc(e.body)}</span>
@@ -613,6 +625,23 @@ function initHistory(data, projects) {
         <ul class="tl-rows">${rows}</ul>
       </div>`;
   }).join('');
+}
+
+// --- About: History timeline ---
+function initHistory(data, projects) {
+  const section = document.querySelector('[data-about-section="history"]');
+  if (!section) return;
+
+  // Custom milestones from the CMS + completed projects
+  const entries = [
+    ...(data.history || []).filter(h => h.year && h.title).map(h => ({
+      year: yearOf(h.year), title: h.title, body: h.body || '', image: h.image || '',
+    })),
+    ...projects.filter(p => p.year).map(projectEntry),
+  ];
+  if (!entries.length) return;
+
+  section.querySelector('.timeline').innerHTML = timelineHTML(entries);
 
   section.hidden = false;
 }
@@ -633,7 +662,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       loadJSON('data/home.json'), loadJSON('data/kv.json'), loadJSON('data/about.json'),
     ]);
     initHero(kv && kv.length ? kv : projects);
-    initHome(home, about);
+    initHome(home, projects);
   }
 
   if (document.querySelector('.works-page')) {

@@ -521,7 +521,7 @@ body:not(.page-home) {
   color: var(--text-primary);
 }
 
-/* --- Story: how we work (sticky image + stepping text) --- */
+/* --- Home: 프로젝트 (연도별 목록 + 커서를 따라오는 사진) --- */
 .story {
   margin-top: 160px;
 }
@@ -536,40 +536,6 @@ body:not(.page-home) {
 
 .story-head .section-title {
   margin-bottom: 0;
-}
-
-.story-steps {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 64px;
-}
-
-.story-step-img {
-  aspect-ratio: 4 / 5;
-  margin-bottom: 24px;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface-muted);
-}
-
-.story-step-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-
-.story-title {
-  font-size: var(--fs-h2);
-  font-weight: var(--fw-semibold);
-}
-
-.story-text {
-  margin-top: 16px;
-  max-width: 440px;
-  font-size: var(--fs-title);
-  color: var(--text-secondary);
 }
 
 /* 줄에 마우스를 올리면 사진이 커서를 따라옵니다 (마우스가 있는 넓은 화면에서만) */
@@ -602,38 +568,37 @@ body:not(.page-home) {
   object-fit: cover;
 }
 
+/* 홈의 목록: 줄 안의 작은 사진은 빼고(커서를 따라오는 큰 사진이 대신합니다), 줄 전체에서 호버가 걸립니다 */
 @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
-  .has-hover-reveal .story-steps {
-    gap: 0;
-    border-top: 1px solid var(--border);
-  }
-
-  .has-hover-reveal .story-step {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 80px;
-    align-items: baseline;
-    padding: 40px 0;
-    border-bottom: 1px solid var(--border);
-    transition: opacity 0.3s ease;
-  }
-
-  .has-hover-reveal .story-steps:hover .story-step:not(:hover) {
-    opacity: 0.25;
-  }
-
-  .has-hover-reveal .story-step-img {
+  .has-hover-reveal .tl-thumb {
     display: none;
   }
 
-  .has-hover-reveal .story-title {
-    font-size: var(--fs-h1);
-    line-height: 1.2;
+  .has-hover-reveal .tl-row {
+    grid-template-columns: 1fr minmax(160px, auto) 24px;
+    padding: 28px 0;
   }
 
-  .has-hover-reveal .story-text {
-    margin-top: 0;
-    font-size: var(--fs-body);
+  .has-hover-reveal .tl-year {
+    transition: opacity var(--transition-fast);
+  }
+
+  .has-hover-reveal .timeline.is-hovering {
+    cursor: pointer;
+  }
+
+  .has-hover-reveal .timeline.is-hovering .tl-row:not(.is-active),
+  .has-hover-reveal .timeline.is-hovering .tl-group:not(.has-active) .tl-year {
+    opacity: 0.35;
+  }
+
+  .has-hover-reveal .timeline .tl-row.is-active {
+    opacity: 1;
+  }
+
+  .has-hover-reveal .tl-row.is-active .tl-arrow {
+    transform: translateX(4px);
+    color: var(--text-primary);
   }
 }
 
@@ -1317,10 +1282,6 @@ a.tl-row:hover .tl-arrow {
   .faq-q {
     padding: 20px 0;
     font-size: var(--fs-body);
-  }
-
-  .story-steps {
-    gap: 56px;
   }
 
   .card-grid {
