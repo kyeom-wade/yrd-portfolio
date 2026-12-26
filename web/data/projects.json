@@ -34,6 +34,11 @@
         "layout": "pair"
       },
       {
+        "type": "text",
+        "heading": "글 제목 추가",
+        "body": "어떤 글을 쓰는지,\n줄바꿈은 제대로 되는지\n줄바꿈 자동은 최대 너비는 언제인지 줄바꿈 자동은 최대 너비는 언제인지 줄바꿈 자동은 최대 너비는 언제인지"
+      },
+      {
         "type": "image",
         "url": "https://images.unsplash.com/photo-1600566752355-35792bedcfea?w=1920&q=80"
       },
