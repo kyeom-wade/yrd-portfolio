@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>YRD 관리자</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="tokens.css">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -32,7 +34,7 @@
 <!-- ────────────────── 로그인 ────────────────── -->
 <div id="login-screen">
   <div class="login-box">
-    <h1 class="brand">YRD <span>관리자</span></h1>
+    <h1 class="brand"><svg class="logo" viewBox="0 0 811 579" role="img" aria-label="yrd"><path d="M648.624 462.812C606.037 462.812 570.903 447.162 543.221 415.86C515.753 384.346 502.019 342.292 502.019 289.697C502.019 236.037 515.859 193.77 543.541 162.895C571.435 132.019 606.782 116.581 649.582 116.581C675.773 116.581 699.941 122.863 722.086 135.426C744.231 147.776 760.095 164.385 769.677 185.253L765.205 195.154V0H810.241V457.383H766.483V383.281L780.217 390.628L770.635 390.308C760.414 412.453 744.763 430.127 723.683 443.329C702.815 456.318 677.796 462.812 648.624 462.812ZM658.525 419.693C691.104 419.693 717.401 407.237 737.417 382.323C757.433 357.197 767.441 326.215 767.441 289.377C767.441 250.623 757.114 219.429 736.459 195.793C716.017 171.944 690.039 160.02 658.525 160.02C625.094 160.02 598.478 171.093 578.675 193.238C558.872 215.17 548.971 247.323 548.971 289.697C548.971 332.71 559.191 365.182 579.633 387.114C600.288 408.833 626.585 419.693 658.525 419.693Z"/><path d="M337.334 457.383V122.011H382.05V177.587L380.453 175.032H382.05C394.826 154.803 409.732 140.004 426.766 130.635C443.801 121.053 461.155 116.262 478.829 116.262C481.384 116.262 484.897 116.475 489.369 116.901C493.841 117.114 500.335 117.965 508.852 119.456V163.853C501.613 162.362 495.331 161.404 490.008 160.978C484.897 160.552 481.065 160.339 478.509 160.339C453.17 160.339 430.812 170.028 411.435 189.405C392.271 208.569 382.689 235.292 382.689 269.575V457.383H337.334Z"/><path d="M68.9907 578.755L130.635 431.511L133.19 457.383L0 122.011H48.2296L146.925 377.213L149.799 386.156L152.993 377.213L255.521 122.011H302.792L116.262 578.755H68.9907Z"/></svg> <span>관리자</span></h1>
     <p class="login-sub">여름디자인 사이트의 내용을 고치는 곳이에요</p>
     <div id="login-error" class="error-msg" hidden></div>
     <div class="field">
@@ -47,19 +49,21 @@
 <div id="app">
   <header class="app-header">
     <div class="app-header-inner">
-      <span class="brand">YRD <span>관리자</span></span>
+      <span class="brand"><svg class="logo" viewBox="0 0 811 579" role="img" aria-label="yrd"><path d="M648.624 462.812C606.037 462.812 570.903 447.162 543.221 415.86C515.753 384.346 502.019 342.292 502.019 289.697C502.019 236.037 515.859 193.77 543.541 162.895C571.435 132.019 606.782 116.581 649.582 116.581C675.773 116.581 699.941 122.863 722.086 135.426C744.231 147.776 760.095 164.385 769.677 185.253L765.205 195.154V0H810.241V457.383H766.483V383.281L780.217 390.628L770.635 390.308C760.414 412.453 744.763 430.127 723.683 443.329C702.815 456.318 677.796 462.812 648.624 462.812ZM658.525 419.693C691.104 419.693 717.401 407.237 737.417 382.323C757.433 357.197 767.441 326.215 767.441 289.377C767.441 250.623 757.114 219.429 736.459 195.793C716.017 171.944 690.039 160.02 658.525 160.02C625.094 160.02 598.478 171.093 578.675 193.238C558.872 215.17 548.971 247.323 548.971 289.697C548.971 332.71 559.191 365.182 579.633 387.114C600.288 408.833 626.585 419.693 658.525 419.693Z"/><path d="M337.334 457.383V122.011H382.05V177.587L380.453 175.032H382.05C394.826 154.803 409.732 140.004 426.766 130.635C443.801 121.053 461.155 116.262 478.829 116.262C481.384 116.262 484.897 116.475 489.369 116.901C493.841 117.114 500.335 117.965 508.852 119.456V163.853C501.613 162.362 495.331 161.404 490.008 160.978C484.897 160.552 481.065 160.339 478.509 160.339C453.17 160.339 430.812 170.028 411.435 189.405C392.271 208.569 382.689 235.292 382.689 269.575V457.383H337.334Z"/><path d="M68.9907 578.755L130.635 431.511L133.19 457.383L0 122.011H48.2296L146.925 377.213L149.799 386.156L152.993 377.213L255.521 122.011H302.792L116.262 578.755H68.9907Z"/></svg> <span>관리자</span></span>
       <nav class="tabs" aria-label="고칠 곳">
         <!-- 홈 화면, 회사 소개 탭은 메뉴에서 뺐습니다. 다시 쓰려면 아래 두 버튼의 hidden을 지우면 됩니다. -->
         <button class="tab-btn" data-tab="kv" onclick="switchTab('kv')" hidden>홈 화면</button>
         <button class="tab-btn active" data-tab="projects" onclick="switchTab('projects')">프로젝트 관리</button>
         <button class="tab-btn" data-tab="about" onclick="switchTab('about')" hidden>회사 소개</button>
         <button class="tab-btn" data-tab="contact" onclick="switchTab('contact')">회사 정보 관리</button>
+        <button class="tab-btn" data-tab="inquiries" onclick="switchTab('inquiries')">문의<span class="tab-count" id="inquiry-count" hidden></span></button>
         <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">방문 통계</button>
       </nav>
       <div class="app-header-right">
         <span id="save-status" class="save-status" aria-live="polite"></span>
         <button class="btn btn-quiet btn-sm" onclick="openSite()">사이트 보기<svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
         <button class="btn btn-quiet btn-sm" onclick="logout()">로그아웃</button>
+        <button class="theme-toggle icon-btn" type="button" aria-label="다크 모드" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.8 8.8 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7 10 10 0 1 0 12.8 12.8.6.6 0 0 0-.7-.8Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-6a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V2a1 1 0 0 1 1-1Zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM1 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H2a1 1 0 0 1-1-1Zm18 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM4.2 4.2a1 1 0 0 1 1.4 0L7 5.6A1 1 0 0 1 5.600 7L4.200 5.600a1 1 0 0 1 0-1.400ZM17 17a1 1 0 0 1 1.400 0l1.400 1.400a1 1 0 0 1-1.400 1.400L17 18.400a1 1 0 0 1 0-1.400ZM19.800 4.200a1 1 0 0 1 0 1.400L18.400 7A1 1 0 0 1 17 5.600l1.400-1.400a1 1 0 0 1 1.400 0ZM7 17a1 1 0 0 1 0 1.400l-1.400 1.400a1 1 0 0 1-1.400-1.400L5.600 17A1 1 0 0 1 7 17Z"/></svg></button>
       </div>
     </div>
   </header>
@@ -153,14 +157,6 @@
             <label for="a-tagline">한 줄 설명</label>
             <input type="text" id="a-tagline">
           </div>
-          <div class="field">
-            <label for="a-visionTitle">비전 제목</label>
-            <input type="text" id="a-visionTitle">
-          </div>
-          <div class="field">
-            <label for="a-intro">비전 설명</label>
-            <textarea id="a-intro" rows="4" placeholder="스튜디오를 두세 문장으로 소개해 주세요"></textarea>
-          </div>
         </div>
 
         <div class="card">
@@ -185,7 +181,7 @@
       <div class="page-head">
         <div>
           <h1 class="page-title">회사 정보 관리</h1>
-          <p class="page-sub">연락처, 홈 첫 화면, 자주 묻는 질문, 연혁</p>
+          <p class="page-sub">연락처, 홈 첫 화면, 자주 묻는 질문, 사람들, 연혁</p>
         </div>
         <div class="page-actions">
           <button class="btn btn-sm btn-primary" data-save="contact" onclick="saveCompany()" disabled>저장</button>
@@ -258,10 +254,47 @@
           <section class="sheet-section">
             <div class="section-head section-head--row">
               <div>
-                <h2>연혁</h2>
-                <p class="hint">회사 소개 페이지에 보여요. 공개 중인 프로젝트는 연도별로 자동으로 들어가니, 설립·수상 같은 회사 이력만 추가해 주세요.</p>
+                <h2>함께 일하는 사람들</h2>
+                <p class="hint">회사 소개 위쪽에서 스크롤하면 한 사람씩 크게 넘어가요. 사진은 세로 3:4가 잘 맞아요. 누구나 볼 수 있으니 본인이 동의한 사진만 올려 주세요.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="addAboutItem('people')"><svg class="icon"><use href="#i-plus"/></svg>사람 추가</button>
+            </div>
+            <div class="props">
+              <div class="prop">
+                <label for="a-peopleTitle">구역 제목</label>
+                <input type="text" id="a-peopleTitle">
+              </div>
+              <div class="prop">
+                <label for="a-peopleBody">한 줄 설명</label>
+                <input type="text" id="a-peopleBody">
+              </div>
+            </div>
+            <div id="a-people" class="items"></div>
+          </section>
+          <section class="sheet-section">
+            <div class="section-head section-head--row">
+              <div>
+                <h2>우리가 지키는 것</h2>
+                <p class="hint">회사 소개에서 사람들 아래에 한 줄씩 보여요. 비전, 소통, 꼼꼼함처럼 짧은 이름을 붙여 주세요.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="addAboutItem('values')"><svg class="icon"><use href="#i-plus"/></svg>항목 추가</button>
+            </div>
+            <div id="a-values" class="items"></div>
+          </section>
+          <section class="sheet-section">
+            <div class="section-head section-head--row">
+              <div>
+                <h2>회사 연혁</h2>
+                <p class="hint">설립, 수상, 언론 보도처럼 회사 이력을 적어요. 연도나 매체 이름이 같은 항목끼리 한 묶음으로 보여요.</p>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="addAboutItem('history')"><svg class="icon"><use href="#i-plus"/></svg>이력 추가</button>
+            </div>
+            <div id="a-history" class="items"></div>
+          </section>
+          <section class="sheet-section">
+            <div class="section-head">
+              <h2>연도별 프로젝트</h2>
+              <p class="hint">회사 소개 맨 아래에 공개 중인 프로젝트가 자동으로 나와요. 제목만 바꿀 수 있어요.</p>
             </div>
             <div class="props">
               <div class="prop">
@@ -269,13 +302,26 @@
                 <input type="text" id="a-historyTitle">
               </div>
             </div>
-            <div id="a-history" class="items"></div>
           </section>
         </div>
       </div>
     </section>
 
     <!-- ── 방문 통계 ── -->
+    <section id="tab-inquiries" class="tab-panel">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">문의</h1>
+          <p class="page-sub">프로젝트 페이지의 문의하기로 들어온 내용이에요. 1년이 지나면 자동으로 지워져요.</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-sm btn-secondary" onclick="loadInquiries()">새로고침</button>
+        </div>
+      </div>
+      <div class="segments" id="inquiry-filters" role="group" aria-label="걸러 보기" hidden></div>
+      <div id="inquiries-body"><div class="loading"><div class="spinner"></div>불러오는 중…</div></div>
+    </section>
+
     <section id="tab-stats" class="tab-panel">
       <div class="page-head">
         <div>

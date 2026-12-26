@@ -1,0 +1,21 @@
+name: 디자인 시스템 확인
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 사이트와 관리자 화면의 공용 파일이 같은지 확인
+        run: |
+          cmp web/css/tokens.css admin/tokens.css && cmp web/js/theme.js admin/theme.js || {
+            echo "::error::공용 파일이 서로 다릅니다. cp web/css/tokens.css admin/tokens.css && cp web/js/theme.js admin/theme.js 를 실행한 뒤 다시 올려 주세요."
+            exit 1
+          }

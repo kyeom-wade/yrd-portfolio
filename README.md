@@ -87,6 +87,25 @@ yrd-portfolio/
 
 환경변수를 바꾼 뒤에는 다시 배포해야 적용됩니다.
 
+### 3. 문의 보관함 연결하기
+
+프로젝트 페이지의 문의하기로 들어온 이름·연락처는 저장소가 아니라 별도 보관함(Redis)에 쌓입니다. 이 저장소는 공개라서 문의를 여기에 저장하면 안 됩니다.
+
+1. Vercel → **관리자 화면 프로젝트** → Storage → Create Database → **Upstash for Redis**
+2. 연결하면 `KV_REST_API_URL`, `KV_REST_API_TOKEN` 환경변수가 자동으로 들어옵니다.
+3. 관리자 화면을 다시 배포합니다. 연결 전에는 문의 창에 "지금은 문의를 받을 수 없어요"가 나옵니다.
+
+### 4. 문의 답장 메일 연결하기
+
+관리자 화면의 문의 탭에서 쓴 답장은 회사 메일(네이버웍스) 계정으로 나갑니다. 관리자 화면 프로젝트에 환경변수 두 개를 넣고 다시 배포합니다.
+
+| 이름 | 값 |
+|---|---|
+| `MAIL_USER` | 보내는 주소 (예: `yrd@yeorumdesign.co.kr`) |
+| `MAIL_PASSWORD` | 그 계정의 **외부 앱 비밀번호**. 네이버웍스 메일 설정에서 IMAP/SMTP를 켜고 발급합니다. 로그인 비밀번호를 넣지 않습니다. |
+
+연결 전에는 답장 보내기를 누르면 쓰던 내용이 담긴 채 컴퓨터의 메일 앱이 열립니다.
+
 ### 비밀번호·연결 키 바꾸기
 
 Vercel 관리자 화면 프로젝트 → Settings → Environment Variables에서 값을 바꾸고 다시 배포합니다. 둘 중 하나라도 바꾸면 기존 로그인은 모두 풀립니다.
@@ -99,9 +118,15 @@ Vercel 관리자 화면 프로젝트 → Settings → Environment Variables에�
 - 커밋이 올라가면 Vercel이 공개 사이트를 다시 배포합니다. `web/` 안이 바뀌지 않은 커밋은 공개 사이트를, `admin/` 안이 바뀌지 않은 커밋은 관리자 화면을 다시 배포하지 않습니다(`vercel.json`의 `ignoreCommand`).
 - 숨김 프로젝트는 `projects.json`에 `"hidden": true`로 남고, 공개 사이트(`web/js/main.js`)가 불러올 때 걸러 냅니다. 파일 자체는 공개 주소로 읽을 수 있으므로 비밀 보관용은 아닙니다.
 - 미리보기는 관리자 화면이 공개 사이트의 `project-detail.html?preview=1`을 새 탭으로 열고 편집 중인 내용을 보내 주는 방식입니다. 공개 사이트는 `web/js/main.js`의 `PREVIEW_ORIGINS`에 적힌 관리자 주소에서 온 내용만 받습니다. 관리자 화면 주소가 바뀌면 이 값도 함께 바꿉니다.
+- 문의는 공개 사이트가 관리자 화면의 `/api/inquiry`로 보내고, 관리자 화면은 `/api/inquiries`로 읽습니다. 받을 수 있는 사이트 주소는 `admin/api/inquiry.js`의 `SITES`, 보내는 주소는 `web/js/main.js`의 `INQUIRY_API`에 있습니다. 도메인이 바뀌면 함께 바꿉니다.
+- 1년이 지난 문의는 관리자 화면이 목록을 불러올 때 지워집니다. 보관 기간(`KEEP_DAYS`)을 바꾸면 `web/project-detail.html`의 "1년 뒤 지워요" 문구도 같이 고칩니다.
 - 사진 경로는 `images/uploads/...` 같은 상대 경로로 저장합니다. 도메인이 바뀌어도 깨지지 않습니다.
 - 관리자 화면의 사진 미리보기는 `raw.githubusercontent.com`에서 불러옵니다. 저장소를 비공개로 바꾸면 미리보기 방식을 바꿔야 합니다.
 - 사이트에서 직접 고칠 수 없는 문구(배너 위 "Spaces that stay", 문의하기 상자, 문의 페이지 안내 문구)는 `web/*.html`에 있습니다.
+
+## 디자인 시스템
+
+색, 글자 크기와 굵기, 모서리, 여백은 `web/css/tokens.css` 한 곳에만 있고 공개 사이트와 관리자 화면이 함께 씁니다. 다크 모드 색도 같은 파일의 `[data-theme="dark"]`에 있고, 켜고 끄는 일은 `web/js/theme.js`가 합니다. 두 파일을 고치면 `cp web/css/tokens.css admin/tokens.css && cp web/js/theme.js admin/theme.js`로 복사합니다. 두 파일이 다르면 GitHub 검사가 실패합니다. 화면별 CSS에는 색이나 크기를 직접 적지 않습니다.
 
 ## 방문 통계
 

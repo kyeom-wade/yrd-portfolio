@@ -1,3 +1,6 @@
 .DS_Store
 node_modules/
 .env
+
+# 로컬에서 모양을 볼 때만 쓰는 예시 내용
+web/data/demo-about.json

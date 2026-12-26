@@ -4,19 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>프로젝트 — YRD</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+  <script src="js/lang.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a href="index.html" class="header-brand">yrd</a>
+      <a href="index.html" class="header-brand" aria-label="yrd"><svg class="logo" viewBox="0 0 811 579" aria-hidden="true"><path d="M648.624 462.812C606.037 462.812 570.903 447.162 543.221 415.86C515.753 384.346 502.019 342.292 502.019 289.697C502.019 236.037 515.859 193.77 543.541 162.895C571.435 132.019 606.782 116.581 649.582 116.581C675.773 116.581 699.941 122.863 722.086 135.426C744.231 147.776 760.095 164.385 769.677 185.253L765.205 195.154V0H810.241V457.383H766.483V383.281L780.217 390.628L770.635 390.308C760.414 412.453 744.763 430.127 723.683 443.329C702.815 456.318 677.796 462.812 648.624 462.812ZM658.525 419.693C691.104 419.693 717.401 407.237 737.417 382.323C757.433 357.197 767.441 326.215 767.441 289.377C767.441 250.623 757.114 219.429 736.459 195.793C716.017 171.944 690.039 160.02 658.525 160.02C625.094 160.02 598.478 171.093 578.675 193.238C558.872 215.17 548.971 247.323 548.971 289.697C548.971 332.71 559.191 365.182 579.633 387.114C600.288 408.833 626.585 419.693 658.525 419.693Z"/><path d="M337.334 457.383V122.011H382.05V177.587L380.453 175.032H382.05C394.826 154.803 409.732 140.004 426.766 130.635C443.801 121.053 461.155 116.262 478.829 116.262C481.384 116.262 484.897 116.475 489.369 116.901C493.841 117.114 500.335 117.965 508.852 119.456V163.853C501.613 162.362 495.331 161.404 490.008 160.978C484.897 160.552 481.065 160.339 478.509 160.339C453.17 160.339 430.812 170.028 411.435 189.405C392.271 208.569 382.689 235.292 382.689 269.575V457.383H337.334Z"/><path d="M68.9907 578.755L130.635 431.511L133.19 457.383L0 122.011H48.2296L146.925 377.213L149.799 386.156L152.993 377.213L255.521 122.011H302.792L116.262 578.755H68.9907Z"/></svg></a>
       <nav class="header-nav">
         <a href="about.html" data-nav="about">회사 소개</a>
         <a href="works.html" data-nav="works">프로젝트</a>
         <a href="contact.html" data-nav="contact">문의</a>
       </nav>
       <div class="header-actions">
+        <button class="lang-toggle" type="button"><span data-lang="ko">KOR</span><span data-lang="en">ENG</span></button>
+        <button class="theme-toggle" type="button" aria-label="다크 모드" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.8 8.8 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7 10 10 0 1 0 12.8 12.8.6.6 0 0 0-.7-.8Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-6a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V2a1 1 0 0 1 1-1Zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM1 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H2a1 1 0 0 1-1-1Zm18 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM4.2 4.2a1 1 0 0 1 1.4 0L7 5.6A1 1 0 0 1 5.600 7L4.200 5.600a1 1 0 0 1 0-1.400ZM17 17a1 1 0 0 1 1.400 0l1.400 1.400a1 1 0 0 1-1.400 1.400L17 18.400a1 1 0 0 1 0-1.400ZM19.800 4.200a1 1 0 0 1 0 1.400L18.400 7A1 1 0 0 1 17 5.600l1.400-1.400a1 1 0 0 1 1.400 0ZM7 17a1 1 0 0 1 0 1.400l-1.400 1.400a1 1 0 0 1-1.400-1.400L5.600 17A1 1 0 0 1 7 17Z"/></svg></button>
         <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">Menu</button>
       </div>
     </div>
@@ -25,6 +30,10 @@
   <main class="works-page">
     <section class="container page-head">
       <h1 class="page-title">프로젝트</h1>
+      <div class="filter" hidden>
+        <button class="filter-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="filterMenu"><span class="sr-only">분류</span><span class="filter-label"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+        <div class="filter-menu" id="filterMenu" role="menu" aria-label="분류" hidden></div>
+      </div>
     </section>
 
     <div class="container works-body">

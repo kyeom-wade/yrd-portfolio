@@ -1,0 +1,8 @@
+{
+  "name": "yrd-admin",
+  "private": true,
+  "description": "관리자 화면의 서버 함수(api/)가 쓰는 도구",
+  "dependencies": {
+    "nodemailer": "11.3.0"
+  }
+}

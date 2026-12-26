@@ -4,33 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>프로젝트 — YRD</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+  <script src="js/lang.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a href="index.html" class="header-brand">yrd</a>
+      <a href="index.html" class="header-brand" aria-label="yrd"><svg class="logo" viewBox="0 0 811 579" aria-hidden="true"><path d="M648.624 462.812C606.037 462.812 570.903 447.162 543.221 415.86C515.753 384.346 502.019 342.292 502.019 289.697C502.019 236.037 515.859 193.77 543.541 162.895C571.435 132.019 606.782 116.581 649.582 116.581C675.773 116.581 699.941 122.863 722.086 135.426C744.231 147.776 760.095 164.385 769.677 185.253L765.205 195.154V0H810.241V457.383H766.483V383.281L780.217 390.628L770.635 390.308C760.414 412.453 744.763 430.127 723.683 443.329C702.815 456.318 677.796 462.812 648.624 462.812ZM658.525 419.693C691.104 419.693 717.401 407.237 737.417 382.323C757.433 357.197 767.441 326.215 767.441 289.377C767.441 250.623 757.114 219.429 736.459 195.793C716.017 171.944 690.039 160.02 658.525 160.02C625.094 160.02 598.478 171.093 578.675 193.238C558.872 215.17 548.971 247.323 548.971 289.697C548.971 332.71 559.191 365.182 579.633 387.114C600.288 408.833 626.585 419.693 658.525 419.693Z"/><path d="M337.334 457.383V122.011H382.05V177.587L380.453 175.032H382.05C394.826 154.803 409.732 140.004 426.766 130.635C443.801 121.053 461.155 116.262 478.829 116.262C481.384 116.262 484.897 116.475 489.369 116.901C493.841 117.114 500.335 117.965 508.852 119.456V163.853C501.613 162.362 495.331 161.404 490.008 160.978C484.897 160.552 481.065 160.339 478.509 160.339C453.17 160.339 430.812 170.028 411.435 189.405C392.271 208.569 382.689 235.292 382.689 269.575V457.383H337.334Z"/><path d="M68.9907 578.755L130.635 431.511L133.19 457.383L0 122.011H48.2296L146.925 377.213L149.799 386.156L152.993 377.213L255.521 122.011H302.792L116.262 578.755H68.9907Z"/></svg></a>
       <nav class="header-nav">
         <a href="about.html" data-nav="about">회사 소개</a>
         <a href="works.html" data-nav="works">프로젝트</a>
         <a href="contact.html" data-nav="contact">문의</a>
       </nav>
       <div class="header-actions">
+        <button class="lang-toggle" type="button"><span data-lang="ko">KOR</span><span data-lang="en">ENG</span></button>
+        <button class="theme-toggle" type="button" aria-label="다크 모드" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.8 8.8 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7 10 10 0 1 0 12.8 12.8.6.6 0 0 0-.7-.8Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-6a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V2a1 1 0 0 1 1-1Zm0 18a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM1 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H2a1 1 0 0 1-1-1Zm18 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM4.2 4.2a1 1 0 0 1 1.4 0L7 5.6A1 1 0 0 1 5.600 7L4.200 5.600a1 1 0 0 1 0-1.400ZM17 17a1 1 0 0 1 1.400 0l1.400 1.400a1 1 0 0 1-1.400 1.400L17 18.400a1 1 0 0 1 0-1.400ZM19.800 4.200a1 1 0 0 1 0 1.400L18.400 7A1 1 0 0 1 17 5.600l1.400-1.400a1 1 0 0 1 1.400 0ZM7 17a1 1 0 0 1 0 1.400l-1.400 1.400a1 1 0 0 1-1.400-1.400L5.600 17A1 1 0 0 1 7 17Z"/></svg></button>
         <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">Menu</button>
       </div>
     </div>
   </header>
 
+  <!-- 헤더가 숨으면 그 자리에 나타납니다 -->
+  <div class="quick-actions" id="quickActions" hidden>
+    <button class="quick-btn" type="button" data-action="share">공유하기
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+    </button>
+    <button class="quick-btn" type="button" data-action="inquiry" aria-expanded="false" aria-controls="inquiry">문의하기
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </button>
+  </div>
+
   <main class="project-detail-page">
     <header class="container-narrow article-head">
       <a href="works.html" class="back-link"><span aria-hidden="true">←</span> 프로젝트 목록</a>
-      <p class="article-meta">
-        <span class="meta-item category"></span>
-        <span class="meta-item location"></span>
-        <span class="meta-item year"></span>
-      </p>
       <h1 class="detail-title"></h1>
+      <p class="description-text"></p>
+
+      <dl class="specs-list">
+        <div class="spec-item"><dt>클라이언트</dt><dd class="spec-client"></dd></div>
+        <div class="spec-item"><dt>분류</dt><dd class="spec-category"></dd></div>
+        <div class="spec-item"><dt>위치</dt><dd class="spec-location"></dd></div>
+        <div class="spec-item"><dt>연도</dt><dd class="spec-year"></dd></div>
+        <div class="spec-item"><dt>면적</dt><dd class="spec-area"></dd></div>
+        <div class="spec-item"><dt>용도</dt><dd class="spec-usage"></dd></div>
+        <div class="spec-item"><dt>구조</dt><dd class="spec-structure"></dd></div>
+        <div class="spec-item"><dt>재료</dt><dd class="spec-materials"></dd></div>
+      </dl>
     </header>
 
     <figure class="container-wide detail-hero">
@@ -38,17 +60,6 @@
     </figure>
 
     <article class="container-narrow article-body">
-      <p class="description-text"></p>
-
-      <dl class="specs-list">
-        <div class="spec-item"><dt>클라이언트</dt><dd class="spec-client"></dd></div>
-        <div class="spec-item"><dt>연도</dt><dd class="spec-year"></dd></div>
-        <div class="spec-item"><dt>면적</dt><dd class="spec-area"></dd></div>
-        <div class="spec-item"><dt>용도</dt><dd class="spec-usage"></dd></div>
-        <div class="spec-item"><dt>구조</dt><dd class="spec-structure"></dd></div>
-        <div class="spec-item"><dt>재료</dt><dd class="spec-materials"></dd></div>
-      </dl>
-
       <div class="gallery-container"></div>
     </article>
 
@@ -81,6 +92,22 @@
       <a href="contact.html">문의</a>
     </nav>
   </div>
+
+  <dialog class="inquiry" id="inquiry" aria-label="문의하기">
+    <form class="inquiry-form" novalidate>
+      <div class="inquiry-head">
+        <p class="inquiry-project"></p>
+        <button class="inquiry-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <input name="name" aria-label="이름" placeholder="이름" autocomplete="name" maxlength="50">
+      <input name="contact" aria-label="연락처" placeholder="전화번호 또는 이메일" maxlength="100">
+      <textarea name="message" aria-label="문의 내용" placeholder="문의 내용" rows="4" maxlength="2000"></textarea>
+      <div class="inquiry-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+      <p class="inquiry-error" role="alert" hidden></p>
+      <button class="btn-primary" type="submit">보내기</button>
+      <p class="inquiry-note">답변드리는 데만 쓰고 1년 뒤 지워요.</p>
+    </form>
+  </dialog>
 
   <script src="js/main.js"></script>
 </body>

@@ -118,6 +118,7 @@ async function showApp() {
     fillAbout();
     fillContact();
     ['kv', 'projects', 'about', 'contact'].forEach(clearDirty);
+    loadInquiries(); // 새 문의 수를 메뉴에 보여 주려고 미리 불러옵니다
   } catch (e) {
     toast('내용을 불러오지 못했어요: ' + e.message, 'error');
     document.querySelectorAll('.loading').forEach(el => {
@@ -1311,7 +1312,10 @@ async function saveCompany() {
   }
   // 반만 쓴 항목은 저장할 때 빠지므로, 말없이 사라지지 않게 먼저 알려 줍니다.
   const half = halfFilled('#home-faq', ['title', 'body'], '자주 묻는 질문은 질문과 답을 모두 적어 주세요')
-    || halfFilled('#a-history', ['title'], '연혁 항목에 제목을 적어 주세요');
+    || halfFilled('#a-people', ['name'], '사람 카드에 이름을 적어 주세요')
+    || halfFilled('#a-values', ['label', 'title'], '이름과 제목을 모두 적어 주세요')
+    || halfFilled('#a-history', ['year', 'title'], '연혁은 연도(또는 매체 이름)와 제목을 모두 적어 주세요')
+    || badLink('#a-history');
   if (half) return;
 
   const before = {};
@@ -1323,7 +1327,7 @@ async function saveCompany() {
     const next = {
       kv,
       home: { ...state.files.home.content, projectsBody: val('home-lead'), faq: getFaqItems() },
-      about: { ...state.files.about.content, historyTitle: val('a-historyTitle'), history: getAboutItems('history') },
+      about: { ...state.files.about.content, historyTitle: val('a-historyTitle'), history: getAboutItems('history'), peopleTitle: val('a-peopleTitle'), peopleBody: val('a-peopleBody'), people: getAboutItems('people'), values: getAboutItems('values') },
       contact: Object.fromEntries(CONTACT_FIELDS.map(f => [f, val(`c-${f}`)])),
     };
     const changed = Object.keys(next).filter(name => JSON.stringify(next[name]) !== JSON.stringify(state.files[name].content));
@@ -1350,16 +1354,28 @@ function halfFilled(list, required, message) {
   return false;
 }
 
+// 링크 칸에 http로 시작하지 않는 주소가 있으면 그 칸으로 데려갑니다. 찾으면 true.
+function badLink(list) {
+  const field = [...document.querySelectorAll(`${list} [data-field="link"]`)]
+    .find(f => f.value.trim() && !/^https?:\/\//.test(f.value.trim()));
+  if (!field) return false;
+  toast('링크는 https:// 로 시작하는 주소를 붙여 넣어 주세요', 'error');
+  field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  field.focus({ preventScroll: true });
+  return true;
+}
+
 // ── 회사 소개 ─────────────────────────────────
-const ABOUT_FIELDS = ['headline', 'tagline', 'visionTitle', 'historyTitle'];
+const ABOUT_FIELDS = ['headline', 'tagline', 'historyTitle', 'peopleTitle', 'peopleBody'];
 
 function fillAbout() {
   const content = state.files.about.content;
   ABOUT_FIELDS.forEach(f => { $(`a-${f}`).value = content[f] || ''; });
-  $('a-intro').value = content.intro || content.body || '';
   setImage('about', content.image);
   renderAboutItems('principles', content.principles || []);
   renderAboutItems('history', content.history || []);
+  renderAboutItems('people', content.people || []);
+  renderAboutItems('values', content.values || []);
   $('about-loading').hidden = true;
   $('about-form').hidden = false;
 }
@@ -1372,7 +1388,7 @@ function renderAboutItems(type, items) {
 function addAboutItem(type, item = {}, changed = true) {
   const div = document.createElement('div');
   div.className = 'item';
-  const imageField = type === 'principles' ? `
+  const imageField = ['people', 'principles'].includes(type) ? `
       <div class="field">
         <label>사진</label>
         <div class="inline-upload">
@@ -1386,21 +1402,36 @@ function addAboutItem(type, item = {}, changed = true) {
       </div>` : '';
   const yearField = type === 'history' ? `
       <div class="field field--short">
-        <label>연도</label>
-        <input type="text" data-field="year" inputmode="numeric" placeholder="2015" value="${escHtml(item.year)}">
+        <label>연도 또는 매체</label>
+        <input type="text" data-field="year" placeholder="2015" value="${escHtml(item.year)}">
       </div>` : '';
-  div.innerHTML = `
-    <span class="no"></span>
-    <div class="item-fields">
-      ${yearField}${imageField}
+  const field = (name, label, placeholder = '') => `
       <div class="field">
-        <label>제목</label>
-        <input type="text" data-field="title" value="${escHtml(item.title)}">
-      </div>
+        <label>${label}</label>
+        <input type="text" data-field="${name}" placeholder="${placeholder}" value="${escHtml(item[name])}">
+      </div>`;
+  const textFields = {
+    people: () => field('name', '이름') + `${field('role', '직함', '공간 디자이너')}
+      <div class="field">
+        <label>소개 글 <span class="req">본인이 말하듯 한두 문장</span></label>
+        <textarea data-field="body" rows="3">${escHtml(item.body)}</textarea>
+      </div>`,
+    values: () => field('label', '이름', '비전') + `${field('title', '제목')}
+      <div class="field">
+        <label>설명</label>
+        <textarea data-field="body" rows="3">${escHtml(item.body)}</textarea>
+      </div>`,
+    history: () => field('title', '제목') + field('body', '덧붙일 말 (없어도 돼요)') + field('link', '링크 (없어도 돼요)', 'https://'),
+    principles: () => `${field('title', '제목')}
       <div class="field">
         <label>설명</label>
         <textarea data-field="body" rows="2">${escHtml(item.body)}</textarea>
-      </div>
+      </div>`,
+  }[type]();
+  div.innerHTML = `
+    <span class="no"></span>
+    <div class="item-fields">
+      ${yearField}${imageField}${textFields}
     </div>
     <div class="item-actions">
       <button type="button" class="icon-btn" title="위로" aria-label="위로" onclick="moveAboutItem(this, -1)">${icon('arrow-up')}</button>
@@ -1454,7 +1485,7 @@ function getAboutItems(type) {
     const item = {};
     div.querySelectorAll('[data-field]').forEach(f => { item[f.dataset.field] = f.value.trim(); });
     return item;
-  }).filter(item => item.title || item.body);
+  }).filter(item => item.title || item.body || item.name);
 }
 
 async function saveAbout() {
@@ -1462,12 +1493,14 @@ async function saveAbout() {
     ...state.files.about.content,
     headline:     val('a-headline'),
     tagline:      val('a-tagline'),
-    visionTitle:  val('a-visionTitle'),
-    intro:        val('a-intro'),
+    values:       getAboutItems('values'),
     image:        val('a-image'),
     principles:   getAboutItems('principles'),
     historyTitle: val('a-historyTitle'),
     history:      getAboutItems('history'),
+    peopleTitle:  val('a-peopleTitle'),
+    peopleBody:   val('a-peopleBody'),
+    people:       getAboutItems('people'),
   };
   if (await save(['about'], '회사 소개 수정')) clearDirty('about');
 }
@@ -1478,6 +1511,148 @@ function switchTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
   window.scrollTo(0, 0);
   if (name === 'stats' && !stats.data) loadStats();
+  if (name === 'inquiries') loadInquiries();
+}
+
+// ── 문의 ──────────────────────────────────────
+// 사이트의 문의하기 창에서 들어온 내용입니다. 저장소가 아니라 별도 보관함에 있어서 저장·배포와는 상관이 없습니다.
+const inquiries = { ready: true, mailReady: false, items: null, filter: 'new', drafts: {}, sending: '' };
+const INQUIRY_FILTERS = [
+  ['new', '새 문의', i => !i.done],
+  ['done', '확인함', i => i.done],
+  ['all', '전체', () => true],
+];
+const inquiryTime = iso => new Date(iso).toLocaleString('ko-KR', {
+  timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+});
+
+async function loadInquiries() {
+  const body = $('inquiries-body');
+  try {
+    Object.assign(inquiries, await api('/api/inquiries'));
+    renderInquiries();
+  } catch (e) {
+    $('inquiry-filters').hidden = true;
+    body.innerHTML = `<div class="empty-state"><h3>문의를 불러오지 못했어요</h3><p>${escHtml(e.message)}</p></div>`;
+  }
+}
+
+function setInquiryFilter(name) {
+  inquiries.filter = name;
+  renderInquiries();
+}
+
+function inquiryCard(i) {
+  // 프로젝트 이름이 바뀌었으면 지금 이름을, 지워졌으면 문의할 때의 이름을 보여 줍니다.
+  const project = projects().find(p => p.id === i.projectId);
+  const title = project ? project.title : i.projectTitle;
+  const link = project && !project.hidden
+    ? `<a href="${escHtml(`${siteBase()}/project-detail.html?id=${encodeURIComponent(i.projectId)}`)}" target="_blank" rel="noopener">${escHtml(title)}</a>`
+    : escHtml(title || '프로젝트 정보 없음');
+  const href = i.contact.includes('@') ? `mailto:${i.contact}` : `tel:${i.contact.replace(/[^\d+]/g, '')}`;
+  return `
+    <article class="card inquiry-card${i.done ? ' is-done' : ''}">
+      <p class="inquiry-from">${link}<span>${inquiryTime(i.createdAt)}</span></p>
+      <h2 class="inquiry-name">${escHtml(i.name)} <a href="${escHtml(href)}">${escHtml(i.contact)}</a></h2>
+      <p class="inquiry-message">${escHtml(i.message)}</p>
+      ${(i.replies || []).map(r => `
+      <div class="inquiry-reply"><p class="hint">보낸 답장 · ${inquiryTime(r.sentAt)}</p><p>${escHtml(r.message)}</p></div>`).join('')}
+      ${replyForm(i)}
+      <div class="inquiry-actions">
+        <button class="btn btn-sm btn-secondary" onclick="toggleInquiry('${escHtml(i.id)}')">${i.done ? '새 문의로 되돌리기' : '확인함으로 표시'}</button>
+        <button class="btn btn-sm btn-quiet" onclick="deleteInquiry('${escHtml(i.id)}')">삭제</button>
+      </div>
+    </article>`;
+}
+
+// 답장 칸. 메일로 남긴 문의에만 나옵니다. 쓰던 글은 목록을 새로 그려도 남습니다.
+function replyForm(i) {
+  if (!i.contact.includes('@')) return '<p class="hint inquiry-nomail">전화번호로 남긴 문의라 메일 대신 전화나 문자로 답해 주세요.</p>';
+  const sending = inquiries.sending === i.id;
+  return `
+      <div class="inquiry-write">
+        <textarea rows="4" maxlength="5000" aria-label="${escHtml(i.name)} 님에게 답장" placeholder="${escHtml(i.name)} 님에게 답장을 써 주세요"
+          oninput="inquiries.drafts['${escHtml(i.id)}'] = this.value"${sending ? ' disabled' : ''}>${escHtml(inquiries.drafts[i.id])}</textarea>
+        <div class="inquiry-send">
+          <span class="hint">${inquiries.mailReady ? '받은 문의 내용이 답장 아래에 함께 담겨요' : '메일이 아직 연결되지 않아 쓰시는 메일 앱으로 열려요'}</span>
+          <button class="btn btn-sm btn-primary" onclick="sendReply('${escHtml(i.id)}')"${sending ? ' disabled' : ''}>${sending ? '보내는 중…' : '답장 보내기'}</button>
+        </div>
+      </div>`;
+}
+
+async function sendReply(id) {
+  const item = inquiries.items.find(i => i.id === id);
+  const message = (inquiries.drafts[id] || '').trim();
+  if (!item || inquiries.sending) return;
+  if (!message) { toast('답장 내용을 입력해 주세요', 'error'); return; }
+
+  if (!inquiries.mailReady) {
+    const body = `${message}\n\n----------\n${inquiryTime(item.createdAt)}에 남겨주신 문의\n${item.projectTitle}\n\n${item.message}`;
+    const subject = `[여름디자인] ${item.projectTitle ? `${item.projectTitle} ` : ''}문의에 답변드립니다`;
+    window.location.href = `mailto:${encodeURIComponent(item.contact)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return;
+  }
+
+  inquiries.sending = id;
+  renderInquiries();
+  try {
+    const res = await api('/api/reply', { method: 'POST', body: { id, message } });
+    Object.assign(item, res.item);
+    delete inquiries.drafts[id];
+    toast(res.recorded ? '답장을 보냈어요' : '답장은 보냈지만 기록하지 못했어요. 다시 보내지 마세요', res.recorded ? 'success' : 'error');
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    inquiries.sending = '';
+    renderInquiries();
+  }
+}
+
+function renderInquiries() {
+  const { ready, items, filter } = inquiries;
+  const fresh = items.filter(i => !i.done).length;
+  $('inquiry-count').textContent = fresh;
+  $('inquiry-count').hidden = !fresh;
+  $('inquiry-filters').hidden = !items.length;
+  $('inquiry-filters').innerHTML = INQUIRY_FILTERS.map(([key, label, test]) => `
+    <button class="segment${key === filter ? ' active' : ''}" aria-pressed="${key === filter}" onclick="setInquiryFilter('${key}')">${label} ${items.filter(test).length}</button>`).join('');
+
+  const list = items.filter(INQUIRY_FILTERS.find(([key]) => key === filter)[2]);
+  $('inquiries-body').innerHTML = !ready
+    ? '<div class="empty-state"><h3>문의 보관함이 아직 연결되지 않았어요</h3><p>Vercel에서 저장 공간을 연결하면 문의가 여기에 쌓여요. 방법은 README에 있어요.</p></div>'
+    : list.length
+      ? `<div class="stack">${list.map(inquiryCard).join('')}</div>`
+      : `<div class="empty-state"><h3>${items.length ? '여기에 해당하는 문의가 없어요' : '아직 들어온 문의가 없어요'}</h3></div>`;
+}
+
+async function toggleInquiry(id) {
+  const item = inquiries.items.find(i => i.id === id);
+  if (!item) return;
+  try {
+    const res = await api('/api/inquiries', { method: 'PATCH', body: { id, done: !item.done } });
+    Object.assign(item, res.item);
+    renderInquiries();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function deleteInquiry(id) {
+  const item = inquiries.items.find(i => i.id === id);
+  if (!item || !await ask({
+    title: '문의를 삭제할까요?',
+    msg: `${item.name} 님의 문의를 지우면 되돌릴 수 없어요.`,
+    ok: '삭제',
+    danger: true,
+  })) return;
+  try {
+    await api('/api/inquiries', { method: 'DELETE', body: { id } });
+    inquiries.items = inquiries.items.filter(i => i.id !== id);
+    renderInquiries();
+    toast('문의를 삭제했어요', 'success');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
 }
 
 // ── 방문 통계 ─────────────────────────────────
